@@ -1,12 +1,25 @@
 // Turns assets-src/<slug>/* into optimised frames in public/projects/<slug>/ and writes
-// src/data/media.generated.json (sizes, baked blur backdrops, accent colours).
-// Usage: npm run images
+// src/data/media.generated.json (sizes, baked blur backdrops, accent colours), and the projects' pictures:
+// each at two sizes and as pixels, and all of them in one strip for the pixel field
+// (src/data/pixels.generated.json).
+// Usage: npm run images                       everything
+//        npm run images -- lantern xsbl       only these projects (the rest of the JSON stays as it is)
+//        npm run images -- --pictures         only the pictures
 import sharp from 'sharp'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { existsSync } from 'node:fs'
 import config from './media.config.mjs'
 
 const OUT = 'public/projects'
+const MEDIA = 'src/data/media.generated.json'
+/** the field's own copy of a picture: enough for its blocks, and for a first look at it */
+const THUMB = { w: 256, h: 160 }
+/** a picture as pixels, as the next-project card shows it */
+const PIXELS = { w: 96, h: 60 }
+
+const args = process.argv.slice(2)
+const only = args.filter((a) => !a.startsWith('--'))
+const picturesOnly = args.includes('--pictures')
 
 function pipeline(src, crop) {
   const img = sharp(src, { limitInputPixels: false })
@@ -56,10 +69,9 @@ async function accentOf(src, crop) {
   return `#${hex}`
 }
 
-const result = {}
-for (const [slug, cfg] of Object.entries(config)) {
-  await mkdir(`${OUT}/${slug}`, { recursive: true })
-  const frames = []
+/** a project page's frames, and the capture its site scrolls through */
+async function frames(slug, cfg) {
+  const list = []
   for (const f of cfg.frames) {
     const src = `assets-src/${slug}/${f.src}`
     const name = f.name ?? f.src.replace(/\.(png|webp|jpe?g)$/i, '')
@@ -77,9 +89,7 @@ for (const [slug, cfg] of Object.entries(config)) {
       .png()
       .toBuffer({ resolveWithObject: true })
     await sharp(blurred.data).webp({ quality: 70 }).toFile(`${OUT}/${slug}/${name}-blur.webp`)
-    // how light the band behind the card's label is, so the label can switch to dark text where white
-    // would wash out. The card covers a ~1.06:1 box with the image, so only the middle of a wide image
-    // shows; the label band sits roughly 72–90% of the way down.
+    // how light the lower band of it is (a label there would want dark text on a light one)
     const { width: bw, height: bh } = blurred.info
     const visible = Math.min(1, 0.83 / (bw / bh))
     // (stats() always reads its input, so the crop has to be materialised first)
@@ -95,7 +105,7 @@ for (const [slug, cfg] of Object.entries(config)) {
     const band = await sharp(crop).stats()
     const [r, g, b] = band.channels.map((c) => c.mean / 255)
     const tone = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.58 ? 'light' : 'dark'
-    frames.push({
+    list.push({
       src: `/projects/${slug}/${name}.webp`,
       blur: `/projects/${slug}/${name}-blur.webp`,
       w: info.width,
@@ -106,18 +116,18 @@ for (const [slug, cfg] of Object.entries(config)) {
       ...(f.focus ? { focus: f.focus } : {}),
     })
   }
-  const coverCfg = cfg.frames[cfg.cover ?? 0]
-  const accent = cfg.accent ?? (await accentOf(`assets-src/${slug}/${coverCfg.src}`, coverCfg.crop)) ?? '#ff4d23'
-  result[slug] = { accent, cover: cfg.cover ?? 0, frames }
-  // a full-length capture of the live site (npm run scrolls), panned through on the card
+  const first = cfg.frames[0]
+  const accent = cfg.accent ?? (await accentOf(`assets-src/${slug}/${first.src}`, first.crop)) ?? '#ff4d23'
+  const out = { accent, frames: list }
+  // a full-length capture of the live site (npm run scrolls), panned through on the project's page
   const scrollSrc = `assets-src/${slug}/scroll.png`
   if (existsSync(scrollSrc)) {
     const s = await sharp(scrollSrc, { limitInputPixels: false })
-      .resize({ width: 960, withoutEnlargement: true })
+      .resize({ width: 1280, withoutEnlargement: true })
       .webp({ quality: 72, effort: 5 })
       .toFile(`${OUT}/${slug}/scroll.webp`)
-    // the thin frame round the site on its card: the top of the site (its first screen), blurred, so the
-    // frame carries on the site's own colours
+    // the thin frame round the site: the top of it (its first screen), blurred, so the frame carries on the
+    // site's own colours
     const { width: sw, height: sh } = await sharp(scrollSrc, { limitInputPixels: false }).metadata()
     await sharp(scrollSrc, { limitInputPixels: false })
       .extract({ left: 0, top: 0, width: sw, height: Math.min(sh, Math.round(sw / 1.6)) })
@@ -126,10 +136,54 @@ for (const [slug, cfg] of Object.entries(config)) {
       .modulate({ saturation: 1.3 })
       .webp({ quality: 70 })
       .toFile(`${OUT}/${slug}/scroll-blur.webp`)
-    result[slug].scroll = { src: `/projects/${slug}/scroll.webp`, w: s.width, h: s.height, blur: `/projects/${slug}/scroll-blur.webp` }
+    out.scroll = { src: `/projects/${slug}/scroll.webp`, w: s.width, h: s.height, blur: `/projects/${slug}/scroll-blur.webp` }
   }
-  console.log(`${slug.padEnd(10)} ${frames.length} frames  accent ${accent}${result[slug].scroll ? '  + scroll' : ''}`)
+  return out
 }
 
-await writeFile('src/data/media.generated.json', JSON.stringify(result, null, 2) + '\n')
-console.log('wrote src/data/media.generated.json')
+/** the project's picture: large, small, and as pixels */
+async function picture(slug, cfg) {
+  const src = `assets-src/${slug}/picture.png`
+  const big = await sharp(src).resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 84, effort: 6, smartSubsample: true }).toFile(`${OUT}/${slug}/picture.webp`)
+  await sharp(src).resize({ width: 1200 }).webp({ quality: 80, effort: 6, smartSubsample: true }).toFile(`${OUT}/${slug}/picture-1200.webp`)
+  await sharp(src).resize(PIXELS.w, PIXELS.h, { fit: 'cover' }).modulate({ saturation: 1.12 }).webp({ lossless: true }).toFile(`${OUT}/${slug}/picture-pixels.webp`)
+  return {
+    src: `/projects/${slug}/picture.webp`,
+    small: `/projects/${slug}/picture-1200.webp`,
+    pixels: `/projects/${slug}/picture-pixels.webp`,
+    w: big.width,
+    h: big.height,
+    alt: cfg.picture,
+    ...(cfg.focus !== undefined ? { focus: cfg.focus } : {}),
+  }
+}
+
+const before = existsSync(MEDIA) ? JSON.parse(await readFile(MEDIA, 'utf8')) : {}
+const result = {}
+for (const [slug, cfg] of Object.entries(config)) {
+  await mkdir(`${OUT}/${slug}`, { recursive: true })
+  const chosen = !only.length || only.includes(slug)
+  const was = before[slug]
+  const media = chosen && !(picturesOnly && was) ? await frames(slug, cfg) : { accent: was.accent, frames: was.frames, ...(was.scroll ? { scroll: was.scroll } : {}) }
+  const pic = chosen && existsSync(`assets-src/${slug}/picture.png`) ? await picture(slug, cfg) : was?.picture
+  if (!pic) throw new Error(`${slug} has no picture (assets-src/${slug}/picture.png)`)
+  result[slug] = { accent: media.accent, picture: pic, frames: media.frames, ...(media.scroll ? { scroll: media.scroll } : {}) }
+  if (chosen) console.log(`${slug.padEnd(14)} ${media.frames.length} frames  accent ${media.accent}${media.scroll ? '  + scroll' : ''}`)
+}
+await writeFile(MEDIA, JSON.stringify(result, null, 2) + '\n')
+
+// every picture, small, one under the other: what the pixel field is drawn from
+const slugs = Object.keys(result)
+const tiles = await Promise.all(
+  slugs.map(async (slug, i) => ({
+    input: await sharp(`public${result[slug].picture.src}`).resize(THUMB.w, THUMB.h, { fit: 'cover', kernel: 'lanczos3' }).png().toBuffer(),
+    left: 0,
+    top: i * THUMB.h,
+  })),
+)
+await sharp({ create: { width: THUMB.w, height: THUMB.h * slugs.length, channels: 3, background: '#000' } })
+  .composite(tiles)
+  .webp({ quality: 86, effort: 6, smartSubsample: true })
+  .toFile(`${OUT}/pixels.webp`)
+await writeFile('src/data/pixels.generated.json', JSON.stringify({ src: '/projects/pixels.webp', ...THUMB, slugs }, null, 2) + '\n')
+console.log(`wrote ${MEDIA} and the pixel field's strip (${slugs.length} pictures)`)

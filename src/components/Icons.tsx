@@ -74,6 +74,14 @@ export const IconClose = (p: P) => (
   </svg>
 )
 
+/** a page in a browser: the live site */
+export const IconWindow = (p: P) => (
+  <svg {...base} {...p}>
+    <rect x="2.25" y="3" width="11.5" height="10" rx="2" />
+    <path d="M2.5 6.25h11M4.75 4.65h.01M6.5 4.65h.01" />
+  </svg>
+)
+
 export const IconCopy = (p: P) => (
   <svg {...base} {...p}>
     <rect x="5.25" y="5.25" width="8" height="8" rx="2" />

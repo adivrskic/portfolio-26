@@ -1,5 +1,5 @@
 // Captures each live site from the top down (up to MAX_SCREENS screens, in one tall image) into
-// assets-src/<slug>/scroll.png. The cards scroll through it like a screen recording (see CardFace).
+// assets-src/<slug>/scroll.png. A project's page scrolls through it like a screen recording (see SiteScroll).
 // Usage: npm run scrolls            (all)
 //        npm run scrolls -- xsbl    (just one)
 // Uses an installed Chromium-based browser; override with BROWSER_PATH.
@@ -16,7 +16,7 @@ const only = process.argv.slice(2)
 const { browser, close } = await openBrowser({ port: Number(process.env.SHOTS_PORT || 9335), profile: '.scrolls-profile' })
 
 for (const t of TARGETS) {
-  if (only.length && !only.includes(t.slug)) continue
+  if (t.scroll === false || (only.length && !only.includes(t.slug))) continue
   const dir = `assets-src/${t.slug}`
   await mkdir(dir, { recursive: true })
   const page = await browser.newPage()

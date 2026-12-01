@@ -3,10 +3,9 @@ import { AnimatePresence, motion, type Variants } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
 import { SITE } from '../data/site'
 import { Chat } from './Chat'
-import { IconArrowRight, IconArrowUpRight } from './Icons'
-import { useUpright } from './LeftColumn'
 import { Rich } from './Rich'
 import { block } from './reveal'
+import { useUpright } from './useUpright'
 import './info.css'
 
 export type InfoKind = 'about' | 'contact' | 'chat'
@@ -110,7 +109,7 @@ function About() {
       </motion.p>
       <motion.p className="info-foot" variants={block} custom={i++}>
         <Link to="/contact" replace className="info-link">
-          Get in touch →
+          Get in touch
         </Link>
       </motion.p>
     </>
@@ -140,7 +139,6 @@ function Contact() {
                 rel="noreferrer"
               >
                 {s.label} <span className="info-dim">{s.handle}</span>
-                <IconArrowUpRight />
               </a>
             </li>
           ))}
@@ -174,7 +172,7 @@ function check(f: Fields): Problems {
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
 /** when a block of the column starts to rise (see reveal.ts): a field's hairline draws in just after */
-const rises = (i: number) => 0.08 + i * 0.07
+const rises = (i: number) => 0.26 + i * 0.07
 const drawAt = (i: number) => ({ '--draw': `${(rises(i) + 0.38).toFixed(2)}s` }) as CSSProperties
 
 /** the form fading as one: once sent (for the thank-you), and as the column leaves */
@@ -253,7 +251,7 @@ function ContactForm({ order }: { order: number }) {
             <em>Thanks, {fields.name.trim().split(/\s+/)[0]}.</em> Your message is on its way. I'll get back to you soon.
           </p>
           <button type="button" className="info-link" onClick={again}>
-            Send another →
+            Send another
           </button>
         </motion.div>
       ) : (
@@ -318,7 +316,6 @@ function ContactForm({ order }: { order: number }) {
           <motion.div className="contact-send" variants={block} custom={order + 4}>
             <button type="submit" className="btn btn--dark" disabled={status === 'sending'}>
               <span className="btn-label">{status === 'sending' ? 'Sending…' : 'Send'}</span>
-              <IconArrowRight />
             </button>
             <p id="contact-status" className="contact-status" role="status" data-problem={status === 'failed' || missing.length > 0 || undefined}>
               {status === 'failed' ? (

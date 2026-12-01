@@ -1,5 +1,5 @@
-/** What the intro waits for: the 3D scene's first frames (the cube fades in then), the fonts, and every
- *  card's picture (see Loader). */
+/** What the intro waits for: the 3D scene's first frames (the cube fades in then), the fonts, and the
+ *  projects' pictures as the pixel field has them (see Loader). */
 type Task = 'scene' | 'fonts' | 'images'
 
 const done: Record<Task, number> = { scene: 0, fonts: 0, images: 0 }

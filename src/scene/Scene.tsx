@@ -5,12 +5,15 @@ import { EffectComposer } from '@react-three/postprocessing'
 import { BloomEffect } from 'postprocessing'
 import * as THREE from 'three'
 import { reportLoad } from '../state/loading'
-import { bus, markLayoutDirty, useUI } from '../state/store'
-import { Backdrop, BREAKPOINT } from './Backdrop'
-import { Equalizer } from './Equalizer'
+import { bus, markLayoutDirty } from '../state/store'
+import { Backdrop } from './Backdrop'
+import { PixelField } from './PixelField'
 import { config } from '../config'
 import { VoxelCube } from './VoxelCube'
 import { TiltShiftEffect } from './TiltShiftEffect'
+
+/** the size of cube the lens's blur is meant for, px: a smaller one (in the dock) is blurred less */
+const LENS_SIZE = 260
 
 /** Reads DOM anchors into the bus, but only while something might be moving. */
 function LayoutSync() {
@@ -34,6 +37,8 @@ function LayoutSync() {
         bus.cube.ready = true
       }
     }
+    const field = document.querySelector('.field-probe')?.getBoundingClientRect()
+    if (field && field.width > 0) bus.field = { x: field.left, y: field.top, w: field.width, h: field.height }
   }, -2)
   return null
 }
@@ -44,6 +49,8 @@ function PointerTracker() {
       bus.pointer.x = e.clientX
       bus.pointer.y = e.clientY
       bus.pointer.active = true
+      // (what the pointer is over decides whether the field peeks: only the gallery itself)
+      bus.peek = e.pointerType === 'mouse' && !!(e.target as Element | null)?.closest?.('[data-field]')
     }
     const leave = () => {
       bus.pointer.active = false
@@ -70,8 +77,8 @@ function PointerTracker() {
 /**
  * Moves the cube to its anchor: shifts the projection centre there (no perspective skew, unlike moving
  * the cube) and eases its size, on a critically damped spring, so it glides without overshooting. It
- * starts there (the cube fades in where it rests). Publishes the spot as drawn, so the tilt-shift focus
- * and the glow travel with it.
+ * starts there (the cube fades in where it rests). Publishes the spot as drawn, so the tilt-shift focus,
+ * the glow and the room the field keeps round it travel with it.
  */
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
@@ -113,39 +120,41 @@ function FirstFrames({ onReady }: { onReady: () => void }) {
   return null
 }
 
-/** only what is brighter than white blooms: the cube's glowing core while it is open (see coreHeat) */
-const BLOOM_THRESHOLD = 1.05
-
 function Effects() {
   const tilt = useMemo(() => new TiltShiftEffect(), [])
   useEffect(() => () => tilt.dispose(), [tilt])
+  // only what is brighter than white blooms: the cube's glowing core while it is open (see coreHeat and
+  // config.bloom)
   const bloom = useMemo(
-    () => new BloomEffect({ mipmapBlur: true, luminanceThreshold: BLOOM_THRESHOLD, luminanceSmoothing: 0.3, intensity: 1, radius: 0.72 }),
+    () =>
+      new BloomEffect({
+        mipmapBlur: true,
+        luminanceThreshold: config.bloom.threshold,
+        luminanceSmoothing: config.bloom.smoothing,
+        intensity: 1,
+        radius: 0.72,
+      }),
     [],
   )
   useEffect(() => () => bloom.dispose(), [bloom])
-  // a project's case study is open: the whole cube goes soft behind it
-  const veil = useRef(0)
-  useFrame((state, delta) => {
-    const ui = useUI.getState()
-    const reading = ui.ready && ui.view === 'project' && ui.infoMode
-    veil.current = THREE.MathUtils.damp(veil.current, reading ? 1 : 0, reading ? 3.2 : 4.5, Math.min(delta, 1 / 30))
+  useFrame((state) => {
     const { width: W, height: H } = state.size
     const c = bus.view
-    if (!c.ready) return
-    const desktop = W >= BREAKPOINT
-    const focus = 1 - c.y / H
-    const band = (c.size * 0.1) / H
-    const ramp = (c.size * 0.8) / H
-    const region: [number, number, number, number] = desktop
-      ? [(c.x - c.size * 1.2) / W, -1, (c.x + c.size * 1.2) / W, 2]
-      : [-1, 1 - (c.y + c.size * 1.1) / H, 2, 2]
-    const soft: [number, number] = desktop ? [0.06, 0.05] : [0.05, 0.035]
-    const v = veil.current
-    const blur = THREE.MathUtils.lerp(config.cube.tiltShift, config.cube.infoBlur, v)
-    tilt.set(focus, band, ramp, blur * state.viewport.dpr, region, soft, v)
+    if (!c.ready || c.size < 1) return
+    const lens = config.lens
+    const blur = config.cube.tiltShift * Math.min(1, c.size / LENS_SIZE) * state.viewport.dpr
+    tilt.set(
+      [c.x / W, 1 - c.y / H],
+      [c.size / W, c.size / H],
+      Math.max(0, lens.band),
+      Math.max(0.01, lens.ramp),
+      blur,
+      [Math.max(0, lens.reach), Math.max(0.01, lens.edge)],
+    )
     bloom.intensity = config.cube.coreBloom
     bloom.mipmapBlurPass.radius = config.cube.coreBloomRadius
+    bloom.luminanceMaterial.threshold = config.bloom.threshold
+    bloom.luminanceMaterial.smoothing = config.bloom.smoothing
   })
   // the bloom after the lens (which draws its blur from the frame as rendered, so it would drop a glow
   // added before it)
@@ -189,6 +198,7 @@ export default function Scene() {
   const [webgl] = useState(hasWebGL)
   useEffect(() => {
     if (!webgl) {
+      document.documentElement.setAttribute('data-no-webgl', '')
       reportLoad('scene', 1)
     }
   }, [webgl])
@@ -211,7 +221,7 @@ export default function Scene() {
         <PointerTracker />
         <CameraRig />
         <Backdrop />
-        <Equalizer />
+        <PixelField />
         <Studio />
         <VoxelCube />
         <Effects />

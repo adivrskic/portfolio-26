@@ -13,14 +13,18 @@ export const glyphIndex = (ch: string) => (ch === ' ' ? 0 : GLYPHS.indexOf(ch) +
 export const ATLAS_COLS = 4
 export const ATLAS_ROWS = Math.ceil(GLYPHS.length / ATLAS_COLS)
 const CELL = 256
-const FONT_SIZE = CELL * 0.74
-const WEIGHT = 900
+
+/** the letters: their weight, their size as a share of a block, and how soft their walls are (px of blur
+ *  on a block's 256px cell); see config.cube */
+export type LetterStyle = { weight: number; size: number; bevel: number }
 
 /**
  * Height-map atlas for the impressed letters: 1 = block surface, 0 = floor of the letter, with a
  * soft slope between them that the shader turns into a bevelled wall.
  */
-export function createLetterAtlas() {
+export function createLetterAtlas({ weight, size, bevel }: LetterStyle) {
+  const fontSize = CELL * size
+  const blur = Math.max(0, Math.round(bevel))
   const W = CELL * ATLAS_COLS
   const H = CELL * ATLAS_ROWS
   const data = new Uint8Array(W * H).fill(255)
@@ -40,11 +44,11 @@ export function createLetterAtlas() {
     ctx.fillStyle = '#fff'
     ctx.fillRect(0, 0, W, H)
     ctx.fillStyle = '#000'
-    ctx.font = `${WEIGHT} ${FONT_SIZE}px ${family}`
+    ctx.font = `${weight} ${fontSize}px ${family}`
     ctx.textAlign = 'center'
     ctx.textBaseline = 'alphabetic'
     // one shared baseline so the name reads as words across blocks; the ascender block is centred
-    const ascent = ctx.measureText('dk').actualBoundingBoxAscent || FONT_SIZE * 0.72
+    const ascent = ctx.measureText('dk').actualBoundingBoxAscent || fontSize * 0.72
     const baseline = CELL / 2 + ascent / 2
     GLYPHS.forEach((g, i) => {
       ctx.fillText(g, (i % ATLAS_COLS) * CELL + CELL / 2, Math.floor(i / ATLAS_COLS) * CELL + baseline)
@@ -54,8 +58,10 @@ export function createLetterAtlas() {
     const h = new Float32Array(W * H)
     for (let i = 0; i < h.length; i++) h[i] = px[i * 4] / 255
     // two box passes ≈ a gaussian: the slope of the letter walls
-    boxBlur(h, W, H, 3)
-    boxBlur(h, W, H, 3)
+    if (blur > 0) {
+      boxBlur(h, W, H, blur)
+      boxBlur(h, W, H, blur)
+    }
     // texture v = 1 is the top of the canvas
     for (let y = 0; y < H; y++) {
       const src = y * W
@@ -67,7 +73,7 @@ export function createLetterAtlas() {
 
   draw('ui-sans-serif, system-ui, sans-serif')
   document.fonts
-    ?.load(`${WEIGHT} ${FONT_SIZE}px "Geist Variable"`)
+    ?.load(`${weight} ${fontSize}px "Geist Variable"`)
     .then(() => draw('"Geist Variable", ui-sans-serif, system-ui, sans-serif'))
     .catch(() => {})
 

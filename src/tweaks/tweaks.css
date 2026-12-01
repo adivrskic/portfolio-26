@@ -1,0 +1,846 @@
+/* The tweak panel (local development only, see TweakPanel): a frosted column over the page, docked to a
+   side on wide screens, a sheet from the bottom on a phone. */
+
+#tweaks {
+  --tw-ink: #161616;
+  --tw-ink-2: #6e6e69;
+  --tw-line: rgba(22, 22, 22, 0.08);
+  --tw-soft: rgba(22, 22, 22, 0.055);
+  --tw-glass: rgba(250, 250, 248, 0.86);
+  --tw-head: rgba(248, 248, 246, 0.94);
+  --tw-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  font-family: var(--font, ui-sans-serif, system-ui, sans-serif);
+  color: var(--tw-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+#tweaks *,
+#tweaks *::before,
+#tweaks *::after {
+  box-sizing: border-box;
+}
+
+#tweaks button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#tweaks button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}
+
+#tweaks :focus-visible {
+  outline: 2px solid var(--tw-ink);
+  outline-offset: 2px;
+}
+
+#tweaks h2,
+#tweaks h3,
+#tweaks p {
+  margin: 0;
+}
+
+/* ---------- the button that opens it ---------- */
+
+#tweaks .tw-fab {
+  position: fixed;
+  z-index: 2147483000;
+  right: 16px;
+  bottom: calc(var(--dock, 0px) + 16px + env(safe-area-inset-bottom, 0px)); /* (clear of the dock) */
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 14px 0 12px;
+  border-radius: 19px;
+  background: var(--tw-glass);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 0 0 1px var(--tw-line),
+    0 10px 30px -12px rgba(24, 28, 48, 0.35);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: scale 0.3s var(--tw-ease);
+}
+
+#tweaks .tw-fab:active {
+  scale: 0.95;
+}
+
+#tweaks .tw-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--tw-ink);
+  color: #fff;
+  font: 500 10.5px/18px var(--mono, ui-monospace, monospace);
+  text-align: center;
+}
+
+/* ---------- the panel ---------- */
+
+#tweaks .tw-panel {
+  position: fixed;
+  z-index: 2147483000;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 360px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--tw-glass);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+  backdrop-filter: blur(24px) saturate(1.5);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.95) inset,
+    0 0 0 1px var(--tw-line),
+    0 30px 70px -30px rgba(24, 28, 48, 0.45),
+    0 2px 10px -2px rgba(24, 28, 48, 0.1);
+  font-size: 13px;
+  line-height: 1.35;
+  animation: tw-in 0.35s var(--tw-ease);
+}
+
+#tweaks .tw-panel[data-dock='left'] {
+  right: auto;
+  left: 12px;
+}
+
+#tweaks .tw-panel:focus {
+  outline: none;
+}
+
+@keyframes tw-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+#tweaks .tw-grip {
+  display: none;
+}
+
+#tweaks .tw-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 12px 10px 10px 16px;
+}
+
+#tweaks .tw-title {
+  font-size: 14px;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+
+#tweaks .tw-count {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding-left: 2px;
+  font: 10.5px var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--tw-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s,
+    scale 0.25s var(--tw-ease);
+}
+
+#tweaks .tw-btn:active:not(:disabled) {
+  scale: 0.96;
+}
+
+#tweaks .tw-btn--dark {
+  background: var(--tw-ink);
+  color: #fff;
+}
+
+#tweaks .tw-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+#tweaks .tw-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--tw-ink-2);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+#tweaks .tw-icon:hover,
+#tweaks .tw-icon[aria-expanded='true'] {
+  background: var(--tw-soft);
+  color: var(--tw-ink);
+}
+
+/* the menu under ⋯ */
+#tweaks .tw-menu {
+  position: absolute;
+  z-index: 5;
+  top: 46px;
+  right: 10px;
+  width: 228px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px var(--tw-line),
+    0 18px 40px -16px rgba(24, 28, 48, 0.35);
+  animation: tw-in 0.2s var(--tw-ease);
+}
+
+#tweaks .tw-menu button {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 13px;
+}
+
+#tweaks .tw-menu button:hover:not(:disabled) {
+  background: var(--tw-soft);
+}
+
+#tweaks .tw-menu .tw-danger {
+  color: #b13a22;
+}
+
+/* ---------- search and tabs ---------- */
+
+#tweaks .tw-search {
+  position: relative;
+  margin: 0 12px 8px;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-search svg {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+#tweaks .tw-search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--tw-soft);
+  color: var(--tw-ink);
+  font: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+#tweaks .tw-search input:focus {
+  box-shadow: 0 0 0 1.5px var(--tw-ink) inset;
+}
+
+/* (every tab always shows: on a narrow panel they wrap rather than scroll out of sight) */
+#tweaks .tw-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 8px 10px;
+}
+
+#tweaks .tw-tab {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 8px;
+  color: var(--tw-ink-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+#tweaks .tw-tab:hover {
+  color: var(--tw-ink);
+}
+
+#tweaks .tw-tab[aria-selected='true'] {
+  background: var(--tw-ink);
+  color: #fff;
+}
+
+#tweaks .tw-tab-n {
+  font: 10px var(--mono, ui-monospace, monospace);
+  opacity: 0.7;
+}
+
+/* ---------- the settings ---------- */
+
+#tweaks .tw-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--tw-line);
+  padding-bottom: 40px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(22, 22, 22, 0.18) transparent;
+}
+
+#tweaks .tw-group + .tw-group {
+  border-top: 1px solid var(--tw-line);
+}
+
+#tweaks .tw-group-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px 6px 16px;
+  background: var(--tw-head);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+
+#tweaks .tw-group-head h3 {
+  flex: 1;
+  font: 500 10.5px var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tw-ink);
+}
+
+#tweaks .tw-crumb {
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-link {
+  font-size: 12px;
+  color: var(--tw-ink-2);
+  text-decoration: underline;
+  text-decoration-color: rgba(22, 22, 22, 0.25);
+  text-underline-offset: 3px;
+}
+
+#tweaks .tw-link:hover {
+  color: var(--tw-ink);
+}
+
+#tweaks .tw-group-note {
+  padding: 0 16px 8px;
+  font-size: 12px;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 2px 16px 10px;
+}
+
+#tweaks .tw-chip {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px rgba(22, 22, 22, 0.14) inset;
+  font-size: 12px;
+  font-weight: 500;
+  transition:
+    background-color 0.2s,
+    color 0.2s,
+    scale 0.25s var(--tw-ease);
+}
+
+#tweaks .tw-chip:hover:not(:disabled):not([aria-pressed='true']) {
+  background: var(--tw-soft);
+}
+
+#tweaks .tw-chip:active:not(:disabled) {
+  scale: 0.96;
+}
+
+#tweaks .tw-chip[aria-pressed='true'] {
+  background: var(--tw-ink);
+  color: #fff;
+  box-shadow: none;
+}
+
+#tweaks .tw-row {
+  padding: 7px 10px 7px 16px;
+}
+
+#tweaks .tw-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 26px;
+}
+
+#tweaks .tw-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* changed from what config.ts has: a dot in the colour of the project in focus */
+#tweaks .tw-row[data-changed] .tw-label::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 7px 1px 0;
+  border-radius: 50%;
+  background: var(--accent, #ff4d23);
+  vertical-align: middle;
+}
+
+#tweaks .tw-num {
+  width: 64px;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--tw-ink);
+  font: 12px var(--mono, ui-monospace, monospace);
+  text-align: right;
+  outline: none;
+  transition: background-color 0.2s;
+}
+
+#tweaks .tw-num:hover {
+  background: var(--tw-soft);
+}
+
+#tweaks .tw-num:focus {
+  background: #fff;
+  box-shadow: 0 0 0 1.5px var(--tw-ink) inset;
+}
+
+#tweaks .tw-hex {
+  width: 78px;
+}
+
+#tweaks .tw-unit {
+  width: 30px;
+  font: 10.5px var(--mono, ui-monospace, monospace);
+  color: var(--tw-ink-2);
+  white-space: nowrap;
+}
+
+#tweaks .tw-reset {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-reset:disabled {
+  visibility: hidden;
+}
+
+#tweaks .tw-reset:hover {
+  background: var(--tw-soft);
+  color: var(--tw-ink);
+}
+
+#tweaks .tw-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 2px;
+  padding-right: 28px;
+  font-size: 11.5px;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-note code {
+  font: 10px var(--mono, ui-monospace, monospace);
+  color: rgba(22, 22, 22, 0.38);
+}
+
+#tweaks .tw-tag {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(255, 168, 0, 0.16);
+  color: #8a5a00;
+  font: 9.5px/16px var(--mono, ui-monospace, monospace);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* a slider: a hairline track filled up to the thumb (--p) */
+#tweaks .tw-range {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  width: calc(100% - 28px);
+  height: 22px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+#tweaks .tw-range:focus-visible {
+  outline-offset: 0;
+  border-radius: 4px;
+}
+
+#tweaks .tw-range::-webkit-slider-runnable-track {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(to right, var(--tw-ink) var(--p, 0%), rgba(22, 22, 22, 0.12) var(--p, 0%));
+}
+
+#tweaks .tw-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 15px;
+  height: 15px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(22, 22, 22, 0.22),
+    0 1px 4px rgba(22, 22, 22, 0.2);
+  transition: scale 0.2s var(--tw-ease);
+}
+
+#tweaks .tw-range:active::-webkit-slider-thumb {
+  scale: 1.18;
+}
+
+#tweaks .tw-range::-moz-range-track {
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(22, 22, 22, 0.12);
+}
+
+#tweaks .tw-range::-moz-range-progress {
+  height: 3px;
+  border-radius: 3px;
+  background: var(--tw-ink);
+}
+
+#tweaks .tw-range::-moz-range-thumb {
+  width: 15px;
+  height: 15px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px rgba(22, 22, 22, 0.22),
+    0 1px 4px rgba(22, 22, 22, 0.2);
+}
+
+#tweaks .tw-swatch {
+  width: 26px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+#tweaks .tw-swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+#tweaks .tw-swatch::-webkit-color-swatch {
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px rgba(22, 22, 22, 0.16) inset;
+}
+
+#tweaks .tw-swatch::-moz-color-swatch {
+  border: 0;
+  border-radius: 6px;
+}
+
+/* an on/off switch */
+#tweaks .tw-switch {
+  position: relative;
+  width: 34px;
+  height: 20px;
+  margin-right: 4px;
+  border-radius: 10px;
+  background: rgba(22, 22, 22, 0.16);
+  transition: background-color 0.25s;
+}
+
+#tweaks .tw-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(22, 22, 22, 0.25);
+  transition: translate 0.25s var(--tw-ease);
+}
+
+#tweaks .tw-switch[aria-checked='true'] {
+  background: var(--tw-ink);
+}
+
+#tweaks .tw-switch[aria-checked='true']::after {
+  translate: 14px 0;
+}
+
+/* a choice of a few: buttons in a row */
+#tweaks .tw-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 28px 2px 0;
+}
+
+#tweaks .tw-seg button {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 8px;
+  background: var(--tw-soft);
+  font: 11.5px var(--mono, ui-monospace, monospace);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+#tweaks .tw-seg button[aria-checked='true'] {
+  background: var(--tw-ink);
+  color: #fff;
+}
+
+#tweaks .tw-empty {
+  padding: 28px 16px;
+  color: var(--tw-ink-2);
+  text-align: center;
+}
+
+/* ---------- the JSON ---------- */
+
+#tweaks .tw-json {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px 16px;
+  border-top: 1px solid var(--tw-line);
+}
+
+#tweaks .tw-json-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+#tweaks .tw-json-top .tw-seg {
+  margin: 0;
+}
+
+#tweaks .tw-json textarea {
+  flex: 1;
+  min-height: 140px;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px var(--tw-line) inset;
+  color: var(--tw-ink);
+  font: 12px/1.55 var(--mono, ui-monospace, monospace);
+  resize: none;
+  outline: none;
+  tab-size: 2;
+}
+
+#tweaks .tw-json textarea:focus {
+  box-shadow: 0 0 0 1.5px var(--tw-ink) inset;
+}
+
+#tweaks .tw-error {
+  font-size: 12px;
+  color: #b13a22;
+}
+
+#tweaks .tw-hint {
+  font-size: 11.5px;
+  color: var(--tw-ink-2);
+}
+
+#tweaks .tw-json-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+#tweaks .tw-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50% 0;
+  max-width: calc(100% - 28px);
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--tw-ink);
+  color: #fff;
+  font-size: 12.5px;
+  pointer-events: none;
+  animation: tw-in 0.25s var(--tw-ease);
+}
+
+/* ---------- touch: larger targets ---------- */
+
+@media (pointer: coarse) {
+  #tweaks .tw-range {
+    height: 32px;
+  }
+
+  #tweaks .tw-range::-webkit-slider-thumb {
+    width: 24px;
+    height: 24px;
+    margin-top: -10.5px;
+  }
+
+  #tweaks .tw-range::-moz-range-thumb {
+    width: 24px;
+    height: 24px;
+  }
+
+  /* (16px: a phone doesn't zoom in on a field it focuses) */
+  #tweaks .tw-num,
+  #tweaks .tw-search input,
+  #tweaks .tw-json textarea {
+    font-size: 16px;
+  }
+
+  #tweaks .tw-num {
+    width: 76px;
+    height: 30px;
+  }
+
+  #tweaks .tw-hex {
+    width: 96px;
+  }
+
+  #tweaks .tw-search input {
+    height: 38px;
+  }
+
+  #tweaks .tw-seg button {
+    height: 32px;
+    padding: 0 12px;
+  }
+}
+
+/* ---------- a phone: a sheet from the bottom ---------- */
+
+@media (max-width: 859px) {
+  #tweaks .tw-panel,
+  #tweaks .tw-panel[data-dock='left'] {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    height: calc(var(--tw-sheet, 0.5) * 100dvh);
+    border-radius: 18px 18px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation-name: tw-up;
+  }
+
+  #tweaks .tw-grip {
+    display: block;
+    flex: none;
+    height: 20px;
+    margin-bottom: -6px;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  #tweaks .tw-grip::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgba(22, 22, 22, 0.2);
+  }
+
+  #tweaks .tw-menu-dock {
+    display: none !important;
+  }
+
+  #tweaks .tw-fab {
+    right: 12px;
+    bottom: calc(var(--dock, 0px) + 96px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@keyframes tw-up {
+  from {
+    translate: 0 40px;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tweaks *,
+  #tweaks *::before,
+  #tweaks *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

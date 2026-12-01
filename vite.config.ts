@@ -124,7 +124,7 @@ const attr = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').rep
 
 /** every page the site has, with what a search result or a shared link shows for it */
 function pages(): Page[] {
-  const card = { image: '/og/home.jpg', imageAlt: `${SITE.name}: a 3D cube that spells his name, beside a gallery of his work` }
+  const card = { image: '/og/home.jpg', imageAlt: `${SITE.name}: a 3D cube that spells the name, in front of a wall of pixels` }
   return [
     { path: '/', title: `${SITE.name} — ${SITE.role}`, description: SITE.description, ...card },
     { path: '/about', title: `About — ${SITE.name}`, description: plain(SITE.about.paragraphs[0]), ...card },
@@ -248,13 +248,13 @@ function seoFiles(): Plugin {
       )
       await write(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /_pages/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`)
 
-      // a 1200×630 card per project from its cover (sharp is only needed here, at build time)
+      // a 1200×630 card per project from its picture (sharp is only needed here, at build time)
       const { default: sharp } = await import('sharp')
       await mkdir(join(dist, 'og'), { recursive: true })
       for (const p of PROJECTS) {
-        if (!p.cover) continue
-        await sharp(join(dist, p.cover))
-          .resize(1200, 630, { fit: 'cover', position: 'top' })
+        if (!p.picture.src) continue
+        await sharp(join(dist, p.picture.src))
+          .resize(1200, 630, { fit: 'cover' })
           .jpeg({ quality: 82, mozjpeg: true })
           .toFile(join(dist, 'og', `${p.slug}.jpg`))
       }

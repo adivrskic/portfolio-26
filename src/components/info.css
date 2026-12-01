@@ -1,4 +1,4 @@
-/* About, Contact and the cube's chat: a scrollable text column in the gallery's place */
+/* About, Contact and the cube's chat: a scrollable text column beside the cube */
 .info {
   position: fixed;
   top: 0;
@@ -13,8 +13,20 @@
   scrollbar-width: none;
   /* text dissolves at the top and bottom edges as it scrolls, like the gallery */
   --fade: clamp(90px, 15vh, 160px);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade),
+    #000 calc(100% - var(--dock) - 84px),
+    transparent calc(100% - var(--dock))
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 var(--fade),
+    #000 calc(100% - var(--dock) - 84px),
+    transparent calc(100% - var(--dock))
+  );
 }
 
 .info::-webkit-scrollbar {
@@ -26,7 +38,7 @@
   display: grid;
   gap: 26px;
   max-width: 620px;
-  padding: 36vh clamp(24px, 6vw, 110px) 42vh clamp(24px, 4vw, 64px);
+  padding: 27vh clamp(24px, 6vw, 110px) 42vh clamp(24px, 4vw, 64px);
 }
 
 .info-text,
@@ -127,13 +139,6 @@
   display: inline-flex;
   align-items: baseline;
   gap: 0.35em;
-}
-
-.info-social svg {
-  width: 0.6em;
-  height: 0.6em;
-  align-self: center;
-  opacity: 0.5;
 }
 
 .info-foot {
@@ -277,39 +282,40 @@
 }
 
 @media (max-width: 859px) {
-  /* the cube and the menu stay at the top of the screen and the column scrolls under them, its top edge
-     fading out once it has moved (and blurring, see .left-veil), as a project page does: it covers the
-     whole screen, starting below them, so a drag anywhere but on the menu's buttons scrolls it */
+  /* the cube stays at the top of the screen and the column scrolls under it, its top edge fading out once it
+     has moved: it covers the whole screen, starting below the cube, so a drag anywhere scrolls it */
   .info {
     inset: 0;
     width: auto;
     height: auto;
-    padding-top: var(--header-h, 270px);
+    padding-top: var(--header-h);
+    --fade: 48px;
+    --bottom: calc(var(--dock) + var(--safe-bottom));
     -webkit-mask-image: linear-gradient(
       to bottom,
-      transparent var(--header-h, 270px),
-      rgb(0 0 0 / 0.08) calc(var(--header-h, 270px) + var(--under) * 0.3),
-      rgb(0 0 0 / 0.42) calc(var(--header-h, 270px) + var(--under) * 0.6),
-      rgb(0 0 0 / 0.84) calc(var(--header-h, 270px) + var(--under) * 0.85),
-      #000 calc(var(--header-h, 270px) + var(--under))
+      transparent var(--header-h),
+      rgb(0 0 0 / 0.42) calc(var(--header-h) + var(--under) * 0.6),
+      #000 calc(var(--header-h) + var(--under)),
+      #000 calc(100% - var(--bottom) - var(--fade)),
+      transparent calc(100% - var(--bottom))
     );
     mask-image: linear-gradient(
       to bottom,
-      transparent var(--header-h, 270px),
-      rgb(0 0 0 / 0.08) calc(var(--header-h, 270px) + var(--under) * 0.3),
-      rgb(0 0 0 / 0.42) calc(var(--header-h, 270px) + var(--under) * 0.6),
-      rgb(0 0 0 / 0.84) calc(var(--header-h, 270px) + var(--under) * 0.85),
-      #000 calc(var(--header-h, 270px) + var(--under))
+      transparent var(--header-h),
+      rgb(0 0 0 / 0.42) calc(var(--header-h) + var(--under) * 0.6),
+      #000 calc(var(--header-h) + var(--under)),
+      #000 calc(100% - var(--bottom) - var(--fade)),
+      transparent calc(100% - var(--bottom))
     );
     transition: --under 0.6s var(--ease-out);
   }
 
   html[data-scrolled-under] .info {
-    --under: 140px;
+    --under: 110px;
   }
 
   .info-inner {
-    padding: 6px 20px 72px;
+    padding: 6px 20px 130px;
     gap: 20px;
   }
 

@@ -1,13 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { config } from '../config'
 import { linked } from './Rich'
 
-/** the pace: a steady word every so often (only a long reply that has run far ahead of it is caught up
- *  with, a little quicker), and a breath after a sentence ends */
-const WORD_MS = 72
+/** the pace: a steady word every so often (config.chat.wordMs; only a long reply that has run far ahead of
+ *  it is caught up with, a little quicker), and a breath after a sentence ends (config.chat.sentenceMs) */
 const FASTEST_MS = 30
 /** how many words may wait before the pace picks up */
 const AHEAD = 40
-const SENTENCE_MS = 140
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -59,8 +58,9 @@ export function Typed({
           latest.current.count = end
           setCount(end)
           const behind = t.slice(end).split(/\s+/).filter(Boolean).length
-          const pace = behind > AHEAD ? Math.max(FASTEST_MS, (WORD_MS * AHEAD) / behind) : WORD_MS
-          wait = pace + (/[.!?…]["')\]]*$/.test(t.slice(0, end)) ? SENTENCE_MS : 0)
+          const word = config.chat.wordMs
+          const pace = behind > AHEAD ? Math.max(Math.min(FASTEST_MS, word), (word * AHEAD) / behind) : word
+          wait = pace + (/[.!?…]["')\]]*$/.test(t.slice(0, end)) ? config.chat.sentenceMs : 0)
         }
       }
       // (written out, and nothing more coming: stop)

@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light dark;
   /* surface */
   --bg: #f3f3f1;
   --ink: #161616;
@@ -14,6 +15,11 @@
   --glass-rim: rgba(255, 255, 255, 0.85);
   --glass-shadow: 0 1px 0 rgba(255, 255, 255, 0.9) inset, 0 0 0 1px rgba(255, 255, 255, 0.55) inset,
     0 24px 48px -24px rgba(24, 28, 48, 0.28), 0 2px 6px -2px rgba(24, 28, 48, 0.08);
+
+  --btn-face: rgba(255, 255, 255, 0.72);
+  --btn-face-hover: rgba(255, 255, 255, 0.96);
+  --btn-rim: rgba(22, 22, 22, 0.06);
+  --btn-top: rgba(255, 255, 255, 0.95);
 
   --accent: #ff4d23;
   /* a problem in a form (fixed: --accent follows the selected project) */
@@ -38,6 +44,32 @@
   --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
+/* pinned (config.theme) */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+/* and after dark (config.backdrop.dark is the same as --bg, for the scene): each colour by day, then by night,
+   whichever color-scheme says (a browser without light-dark() keeps the day's, above) */
+@supports (color: light-dark(#000, #fff)) {
+  :root {
+    --bg: light-dark(#f3f3f1, #101011);
+    --ink: light-dark(#161616, #f2f1ee);
+    --ink-2: light-dark(#6e6e69, #9b9a95);
+    --ink-3: light-dark(#c4c4bf, #55554f);
+    --line: light-dark(rgba(22, 22, 22, 0.07), rgba(255, 255, 255, 0.09));
+    --error: light-dark(#d2462b, #ff8a6b);
+    --btn-face: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.1));
+    --btn-face-hover: light-dark(rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0.16));
+    --btn-rim: light-dark(rgba(22, 22, 22, 0.06), rgba(255, 255, 255, 0.1));
+    --btn-top: light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -47,9 +79,6 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  /* the scrollbar is always there (greyed out where there is nothing to scroll), so the page never
-     shifts sideways between the gallery and a scrolling project page */
-  overflow-y: scroll;
 }
 
 html,
@@ -108,7 +137,7 @@ h3 {
 }
 
 ::selection {
-  background: color-mix(in srgb, var(--accent) 30%, white);
+  background: color-mix(in srgb, var(--accent) 34%, var(--bg));
   color: var(--ink);
 }
 
@@ -126,7 +155,7 @@ h3 {
   padding: 10px 14px;
   border-radius: 12px;
   background: var(--ink);
-  color: #fff;
+  color: var(--bg);
   font-size: 13px;
   translate: 0 -160%;
   transition: translate 0.3s var(--ease-out);
@@ -230,13 +259,13 @@ h3 {
   justify-content: center;
   gap: 10px;
   padding: 0 18px;
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--btn-face);
   -webkit-backdrop-filter: blur(16px) saturate(1.5);
   backdrop-filter: blur(16px) saturate(1.5);
   /* a highlight and a hairline, no drop shadow */
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.95) inset,
-    0 0 0 1px rgba(22, 22, 22, 0.06);
+    0 1px 0 var(--btn-top) inset,
+    0 0 0 1px var(--btn-rim);
   transition:
     background-color 0.35s var(--ease-in-out),
     color 0.35s var(--ease-in-out),
@@ -247,7 +276,7 @@ h3 {
 }
 
 .btn:hover {
-  background: rgba(255, 255, 255, 0.96);
+  background: var(--btn-face-hover);
 }
 
 .btn:active {
@@ -263,14 +292,14 @@ h3 {
 .btn[aria-pressed='true'],
 .btn[aria-expanded='true'] {
   background: var(--ink);
-  color: #fff;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12) inset;
+  color: var(--bg);
+  box-shadow: none;
 }
 
 .btn--dark:hover,
 .btn[aria-pressed='true']:hover,
 .btn[aria-expanded='true']:hover {
-  background: #2a2a2a;
+  background: color-mix(in srgb, var(--ink) 88%, var(--bg));
 }
 
 .btn svg {
@@ -321,18 +350,16 @@ h3 {
   outline-offset: 1px;
 }
 
-/* icon-only buttons name themselves in a quiet tooltip below */
+/* icon-only buttons name themselves in a quiet tooltip */
 [data-tip]::after {
   content: attr(data-tip);
   position: absolute;
   top: calc(100% + 10px);
   left: 50%;
   translate: -50% -3px;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--ink);
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;

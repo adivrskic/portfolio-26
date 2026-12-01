@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { config } from '../config'
 import { bus, useUI } from '../state/store'
+import { useTweaks, useTweakVersion } from '../state/tweaks'
 import { ATLAS_COLS, ATLAS_ROWS, createLetterAtlas, glyphIndex, NAME_ROWS } from './letters'
-import { CUBE_DEPTH, SHADOW_ONLY } from './Equalizer'
 import { glowColor } from './palette'
 
 const N = 3
@@ -17,21 +17,11 @@ const SILHOUETTE = 3.25
 const AXES = [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]
 const QUARTER = Math.PI / 2
 const TAU = Math.PI * 2
-/** parted, the blocks turn on their own; turned, a block is wider, so they sit at least this far apart
- *  (a share of their spacing) and this much smaller, and never touch */
-const ROOM = 1.3
-const SHRINK = 0.12
-/** a reply starting (or a click) while the cube is parted flicks each block round this hard (rad/s) */
-const KICK = 5
-/** the core's glow while the cube is open (times config.cube.coreGlow): the light at the centre (scaled
- *  with the cube, so it looks the same at any size), the haze around the orb (its width in the cube's
- *  units, and how strong it gets) */
-const CORE_LIGHT = 2.2
-const HAZE_SIZE = 1.9
-const HAZE_OPACITY = 0.5
-/** its pool of light on the floor (times config.cube.floorGlow): how wide (in the cube's units) and how
- *  strong */
-const FLOOR_GLOW_SIZE = 3.2
+/* parted, the blocks turn on their own, with room to (partRoom, partShrink) and a flick on a reply
+   (partKick); the core's glow while the cube is open, its light (scaled with the cube, so it looks the same
+   at any size) and the haze round the orb (coreLight, hazeSize, hazeOpacity); its pool of light on the
+   floor (floorGlow, floorGlowSize): settings, see src/config.ts */
+/** how strong the core's pool of light on the floor gets (times config.cube.floorGlow) */
 const FLOOR_GLOW_OPACITY = 0.32
 /** how high the light that casts the shadow stands over the floor (its slant reaches out from under it) */
 const LIGHT_HEIGHT = 9
@@ -327,8 +317,14 @@ const fragmentLight = /* glsl */ `#include <transmission_fragment>
   totalSpecular *= groove;`
 
 export function VoxelCube() {
+  // (what is read while rendering: the blocks' shape, the letters and the puzzle; everything else is read
+  // every frame. The tweak panel changing any of it renders this again, see src/state/tweaks)
+  useTweakVersion()
+  const replay = useTweaks((s) => s.replay)
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
-  const puzzle = useMemo(() => buildPuzzle(reduced ? 0 : Math.max(0, Math.round(config.cube.scramble))), [reduced])
+  const turns = reduced ? 0 : Math.max(0, Math.round(config.cube.scramble))
+  // (a replay: the same number of turns again, scrambled anew)
+  const puzzle = useMemo(() => buildPuzzle(turns), [turns, replay])
   const vox = PITCH * (1 - config.cube.gap)
   const rounding = config.cube.rounding
   const voxels = puzzle.voxels
@@ -360,9 +356,11 @@ export function VoxelCube() {
     g.setAttribute('aGrid', new THREE.InstancedBufferAttribute(grid, 3))
     return g
   }, [voxels, vox, rounding])
-  const atlas = useMemo(createLetterAtlas, [])
+  const { letterWeight: weight, letterSize: size, letterBevel: bevel } = config.cube
+  const atlas = useMemo(() => createLetterAtlas({ weight, size, bevel }), [weight, size, bevel])
 
-  // shared with the shader (assigned into shader.uniforms, so mutating .value reaches the GPU)
+  // shared with the shader (assigned into shader.uniforms, so mutating .value reaches the GPU; a new letter
+  // atlas is handed in every frame, so it never needs a new material)
   const fx = useMemo(
     () => ({
       uLetters: { value: atlas },
@@ -374,7 +372,8 @@ export function VoxelCube() {
       uOpen: { value: 0 },
       uHalf: { value: HALF },
     }),
-    [atlas],
+    // (once: with its first atlas)
+    [],
   )
 
   // matte plaster, like a cast bust: warm white, rough, a soft velvety sheen at grazing angles and no
@@ -403,14 +402,10 @@ export function VoxelCube() {
     }
     return m
   }, [fx])
-  useEffect(
-    () => () => {
-      geometry.dispose()
-      material.dispose()
-      atlas.dispose()
-    },
-    [geometry, material, atlas],
-  )
+  // (each on its own: a new geometry, say, must not take the material and the letters with it)
+  useEffect(() => () => geometry.dispose(), [geometry])
+  useEffect(() => () => material.dispose(), [material])
+  useEffect(() => () => atlas.dispose(), [atlas])
 
   const sim = useRef({
     explode: { x: 0, v: 0 },
@@ -440,6 +435,9 @@ export function VoxelCube() {
     coupled: { axis: 0, layer: 0, dir: 1, angle: 0, vel: 0 } as Twist,
     color: '',
     shadowColor: '',
+    keyColor: '',
+    fillSky: '',
+    fillGround: '',
     puzzle: null as { voxels: Voxel[]; solve: Move[] } | null,
     solve: [] as Move[],
     move: null as (Move & { t0: number; angle: number }) | null,
@@ -487,9 +485,16 @@ export function VoxelCube() {
 
   // drag to spin (window listeners so the drag survives leaving the cube)
   useEffect(() => {
+    const letGo = (s: { dragging: boolean }) => {
+      s.dragging = false
+      bus.onCube = false
+      document.documentElement.removeAttribute('data-cube-drag')
+    }
     const move = (e: PointerEvent) => {
       const s = sim.current
       if (!s.dragging) return
+      // (the gallery has taken this swipe)
+      if (bus.swiping) return void letGo(s)
       const dx = e.clientX - s.dragX
       const now = performance.now()
       const dtE = Math.max(8, now - s.dragT) / 1000
@@ -504,10 +509,9 @@ export function VoxelCube() {
     const up = (e: PointerEvent) => {
       const s = sim.current
       if (!s.dragging) return
-      s.dragging = false
+      letGo(s)
       // flung: it keeps spinning that way, settling back to its slow spin
       s.spinDir = Math.sign(s.yawVel) || s.spinDir
-      document.documentElement.removeAttribute('data-cube-drag')
       // a click (not a spin, and not a touch the browser took over to scroll the page, which cancels it):
       // a slice turns, and the cube's chat opens (or closes)
       if (e.type === 'pointerup' && s.dragMoved < 4) {
@@ -535,10 +539,12 @@ export function VoxelCube() {
     if (blocked(e) || !useUI.getState().ready) return
     e.stopPropagation()
     sim.current.hovered = e.instanceId ?? -1
+    bus.onCube = true
     document.documentElement.setAttribute('data-cube-hover', '')
   }
   const onOut = () => {
     sim.current.hovered = -1
+    if (!sim.current.dragging) bus.onCube = false
     document.documentElement.removeAttribute('data-cube-hover')
   }
   const onDown = (e: ThreeEvent<PointerEvent>) => {
@@ -546,6 +552,8 @@ export function VoxelCube() {
     e.stopPropagation()
     const s = sim.current
     s.dragging = true
+    bus.onCube = true
+    bus.pressedCube = true
     s.dragX = e.nativeEvent.clientX
     s.dragY = e.nativeEvent.clientY
     s.dragT = performance.now()
@@ -561,7 +569,6 @@ export function VoxelCube() {
       q: new THREE.Quaternion(),
       q2: new THREE.Quaternion(),
       s: new THREE.Vector3(),
-      core: new THREE.Vector3(),
     }),
     [],
   )
@@ -573,7 +580,7 @@ export function VoxelCube() {
     const m = mesh.current
     const g = group.current
     if (!m || !g || !bus.cube.ready) return
-    const { panel, ready, view, infoMode } = useUI.getState()
+    const { panel, ready } = useUI.getState()
 
     // ---- size: as the camera rig has it (it eases between anchors)
     const cam = state.camera as THREE.PerspectiveCamera
@@ -581,11 +588,6 @@ export function VoxelCube() {
     const cfg = config.cube
     const scale = ((bus.view.size * visibleH) / state.size.height / SILHOUETTE) * cfg.size
     g.scale.setScalar(scale)
-    // also on the layer the equalizer's pass reads the cube's depth from (see Equalizer): its blocks, and
-    // the orb at its centre, seen through them when they part
-    m.layers.enable(CUBE_DEPTH)
-    core.current?.layers.enable(CUBE_DEPTH)
-
     // ---- the shadow, on a floor a little below the cube, tilted with its resting pose (so the floor
     // is seen from a little above, like a product shot on a seamless backdrop, and more or less so by
     // floorTilt); it follows the cube's size through the intro and the layout
@@ -593,7 +595,8 @@ export function VoxelCube() {
     const floorY = -scale * (1 + cfg.shadowDrop)
     if (floor.current) floor.current.position.y = floorY
     if (floorMat.current) {
-      floorMat.current.opacity = cfg.shadow
+      // (small, in the dock, it casts none)
+      floorMat.current.opacity = cfg.shadow * smoothstep(64, 130, bus.view.size)
       if (s.shadowColor !== cfg.shadowColor) floorMat.current.color.set((s.shadowColor = cfg.shadowColor))
     }
     if (shade.current) {
@@ -610,25 +613,32 @@ export function VoxelCube() {
         light.shadow.mapPass = null
       }
     }
-    // the shadow on its own, for the equalizer to lie under (see SHADOW_ONLY): the floor, and its light
-    floor.current?.layers.enable(SHADOW_ONLY)
-    shade.current?.layers.enable(SHADOW_ONLY)
-
-    // ---- the blocks part a little while About/Contact is open (never inside the loader)
+    // ---- the blocks part a little while About, Contact or the chat is open (never inside the loader)
     // the tunable look, applied as it changes
     fx.uVox.value = vox
+    fx.uLetters.value = atlas
     fx.uLetterDepth.value = cfg.letterDepth
     fx.uRelief.value = cfg.letterRelief
     fx.uGroove.value = cfg.groove
     if (s.color !== cfg.color) material.color.set((s.color = cfg.color))
     material.roughness = cfg.roughness
     material.sheen = cfg.sheen
-    if (key.current) key.current.intensity = cfg.keyLight
-    if (fill.current) fill.current.intensity = cfg.fillLight
+    material.sheenRoughness = cfg.sheenRoughness
+    material.specularIntensity = cfg.specular
+    material.envMapIntensity = cfg.envLight
+    if (key.current) {
+      key.current.intensity = cfg.keyLight
+      if (s.keyColor !== cfg.keyColor) key.current.color.set((s.keyColor = cfg.keyColor))
+    }
+    if (fill.current) {
+      fill.current.intensity = cfg.fillLight
+      if (s.fillSky !== cfg.fillSky) fill.current.color.set((s.fillSky = cfg.fillSky))
+      if (s.fillGround !== cfg.fillGround) fill.current.groundColor.set((s.fillGround = cfg.fillGround))
+    }
     const OPEN = Math.max(0.001, cfg.open)
 
-    // (and while a project's case study is open, behind its text)
-    const parted = ready && (!!panel || (view === 'project' && infoMode))
+    // (or while the tweak panel holds it open)
+    const parted = ready && (!!panel || useTweaks.getState().preview.open)
     if (parted && !s.wasParted) s.partedAt = t
     s.wasParted = parted
 
@@ -646,7 +656,7 @@ export function VoxelCube() {
       const w = v.whirl
       if (parted) {
         if (v.kickAt && t >= v.kickAt) {
-          w.v += KICK * Math.sign(pace)
+          w.v += cfg.partKick * Math.sign(pace)
           v.kickAt = 0
         }
         const join = smoothstep(0, 1.2, t - s.partedAt - v.wait)
@@ -773,7 +783,7 @@ export function VoxelCube() {
       tmp.p.addScaledVector(v.dir, v.pop * cfg.hoverPop)
 
       // an exploded view: the blocks drift apart a little and bob (with more room while they turn)
-      tmp.p.multiplyScalar(Math.max(1 + e * 0.55, 1 + s.room * (ROOM - 1)))
+      tmp.p.multiplyScalar(Math.max(1 + e * 0.55, 1 + s.room * (cfg.partRoom - 1)))
       if (e > 0.001) {
         tmp.p.addScaledVector(v.dir, e * (0.35 + 0.08 * Math.sin(t * 0.7 + v.phase)))
         tmp.p.y += e * Math.sin(t * 0.9 + v.phase) * 0.06
@@ -783,7 +793,7 @@ export function VoxelCube() {
         tmp.q2.setFromAxisAngle(AXES[1], v.whirl.x)
         tmp.q.premultiply(tmp.q2)
       }
-      tmp.s.setScalar(1 - s.room * SHRINK)
+      tmp.s.setScalar(Math.max(0.05, 1 - s.room * cfg.partShrink))
       tmp.m.compose(tmp.p, tmp.q, tmp.s)
       m.setMatrixAt(i, tmp.m)
     }
@@ -827,22 +837,14 @@ export function VoxelCube() {
     if (coreLight.current) {
       coreLight.current.color.copy(s.glow)
       // (always there, only its strength changes: adding and removing a light recompiles the materials)
-      coreLight.current.intensity = lit * CORE_LIGHT * scale * scale
+      coreLight.current.intensity = lit * cfg.coreLight * scale * scale
       coreLight.current.distance = 4 * scale
     }
     if (haze.current && hazeMat.current) {
       hazeMat.current.color.copy(s.glow)
-      hazeMat.current.opacity = Math.min(1, lit) * HAZE_OPACITY * (0.92 + Math.sin(t * 1.7) * 0.08)
+      hazeMat.current.opacity = Math.min(1, lit) * cfg.hazeOpacity * (0.92 + Math.sin(t * 1.7) * 0.08)
       haze.current.visible = hazeMat.current.opacity > 0.002
-    }
-    // where the core is on the page, how far its glow (haze and bloom) reaches and how bright it is: the
-    // equalizer, drawn over the finished frame, fades under it so it stays behind (see Equalizer)
-    if (core.current) {
-      tmp.core.setFromMatrixPosition(core.current.matrixWorld).project(cam)
-      bus.core.x = (tmp.core.x + 1) * 0.5 * state.size.width
-      bus.core.y = (1 - tmp.core.y) * 0.5 * state.size.height
-      bus.core.r = HAZE_SIZE * 0.6 * scale * (state.size.height / visibleH)
-      bus.core.glow = Math.min(1, lit)
+      haze.current.scale.setScalar(cfg.hazeSize)
     }
     // and on the floor under it, a pool of its light
     if (floorGlow.current && floorGlowMat.current) {
@@ -850,7 +852,7 @@ export function VoxelCube() {
       floorGlowMat.current.opacity = burn * cfg.floorGlow * FLOOR_GLOW_OPACITY * (0.94 + Math.sin(t * 1.7) * 0.06)
       floorGlow.current.visible = floorGlowMat.current.opacity > 0.002
       floorGlow.current.position.y = -scale * (1 + cfg.shadowDrop) + 0.002
-      floorGlow.current.scale.setScalar(FLOOR_GLOW_SIZE * scale)
+      floorGlow.current.scale.setScalar(cfg.floorGlowSize * scale)
     }
   }, -1)
 
@@ -878,7 +880,7 @@ export function VoxelCube() {
         </mesh>
         {/* the core's glow (see the frame loop): a light at the centre, and a haze around the orb */}
         <pointLight ref={coreLight} intensity={0} decay={2} />
-        <sprite ref={haze} scale={HAZE_SIZE} visible={false}>
+        <sprite ref={haze} scale={config.cube.hazeSize} visible={false}>
           <spriteMaterial ref={hazeMat} map={hazeMap} transparent depthWrite={false} toneMapped={false} opacity={0} />
         </sprite>
       </group>

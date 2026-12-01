@@ -1,11 +1,11 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useLocation, useMatch, useNavigate } from 'react-router'
 import { PROJECTS, projectIndex } from './data/projects'
 import { SITE } from './data/site'
-import { markLayoutDirty, useUI, type Leaving, type Panel } from './state/store'
-import { Carousel } from './components/Carousel'
-import { LeftColumn } from './components/LeftColumn'
+import { markLayoutDirty, useUI, type Panel } from './state/store'
+import { Dock } from './components/Dock'
+import { Gallery } from './components/Gallery'
 import { Loader } from './components/Loader'
 import { InfoSection } from './components/InfoSection'
 import { Morph } from './components/Morph'
@@ -15,7 +15,6 @@ import './styles/layout.css'
 const Scene = lazy(() => import('./scene/Scene'))
 
 const PANEL_TITLES = { about: 'About', contact: 'Contact', chat: 'Chat' } as const
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export default function App() {
   const workMatch = useMatch('/work/:slug')
@@ -30,27 +29,18 @@ export default function App() {
   const project = index >= 0 ? PROJECTS[index] : null
   const next = project ? PROJECTS[(index + 1) % PROJECTS.length] : null
   const panel: Panel = aboutMatch ? 'about' : contactMatch ? 'contact' : chatMatch ? 'chat' : null
-  const view = project ? 'project' : 'home'
+  const missing = !!slug && !project ? true : !known
+  const view = project || missing ? 'project' : 'home'
   const ready = useUI((s) => s.ready)
-  // a gallery card is growing into its project (the gallery fades rather than drops away, see Carousel)
-  const expanding = useUI((s) => s.morph?.dir === 'expand')
   const navigate = useNavigate()
 
-  // from one project page to another the pages slide past each other, both at once: on to the next
-  // project, up; back to the previous one, down (see ProjectPage). Not when the next project's picture
-  // grows into its hero (see Morph): that page simply comes in under it; and not on a phone, where the
-  // cube, the title and the menu stay at the top of the screen (a page would slide across them)
-  const lastIndex = useRef(-1)
-  const slid = useMemo<0 | 1 | -1>(() => {
-    const from = lastIndex.current
-    if (index < 0 || from < 0 || from === index || reducedMotion() || window.innerWidth < 860) return 0
-    return index === (from - 1 + PROJECTS.length) % PROJECTS.length ? -1 : 1
-  }, [index])
-  const slide = expanding ? 0 : slid
+  // from one panel to another the first goes before the second comes; otherwise the two pass (a project's
+  // picture is already on its way while the page it leaves fades)
+  const lastPanel = useRef<Panel>(null)
+  const between = !!panel && !!lastPanel.current && panel !== lastPanel.current
   useEffect(() => {
-    lastIndex.current = index
-  }, [index])
-  const leaving: Leaving | undefined = expanding ? { expanding } : slide ? { slide } : undefined
+    lastPanel.current = panel
+  }, [panel])
 
   useEffect(() => {
     useUI.getState().setRoute(view, panel)
@@ -61,15 +51,8 @@ export default function App() {
     if (index < 0) return
     const ui = useUI.getState()
     ui.setActive(index)
-    ui.setInfoMode(false)
     // no gallery on project pages, so the cube spins its slice on request
     ui.requestTwist()
-    window.scrollTo({ top: 0 })
-    // the link that was followed has gone with the old page: keyboard and screen-reader users carry on
-    // from the new one, not from the top of the document
-    requestAnimationFrame(() => {
-      if (document.activeElement === document.body) document.getElementById('content')?.focus({ preventScroll: true })
-    })
   }, [index])
 
   // a click on the cube opens its chat (and closes it again, like the menu's About and Contact)
@@ -87,21 +70,14 @@ export default function App() {
   useEffect(() => {
     document.title = project
       ? `${project.title} — ${SITE.name}`
-      : !known || slug
+      : missing
         ? `Not found — ${SITE.name}`
         : panel
           ? `${PANEL_TITLES[panel]} — ${SITE.name}`
           : `${SITE.name} — ${SITE.role}`
     if (firstTitle.current) firstTitle.current = false
     else setHeard(document.title)
-  }, [project, panel, known, slug])
-
-  // on the single-column layout the cube anchor scrolls with the page
-  useEffect(() => {
-    const onScroll = () => markLayoutDirty(2)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+  }, [project, panel, missing])
 
   return (
     <>
@@ -111,21 +87,21 @@ export default function App() {
       <Suspense fallback={null}>
         <Scene />
       </Suspense>
-      <LeftColumn project={project} />
       <main id="content" className="main" tabIndex={-1}>
-        {/* content waits for the intro: the ring fades, the cube flies to its spot, then this animates in */}
-        <AnimatePresence mode={slide ? 'sync' : 'wait'} custom={leaving}>
+        {/* content waits for the intro: the cube fades in on its own, then this comes in round it */}
+        <AnimatePresence mode={between ? 'wait' : 'sync'}>
           {!ready ? null : project && next ? (
-            <ProjectPage key={project.slug} project={project} next={next} arrive={slide} />
-          ) : slug || !known ? (
+            <ProjectPage key={project.slug} project={project} next={next} />
+          ) : missing ? (
             <NotFound key="missing" />
           ) : panel ? (
             <InfoSection key={`info-${panel}`} kind={panel} />
           ) : (
-            <Carousel key="home" />
+            <Gallery key="home" />
           )}
         </AnimatePresence>
       </main>
+      <Dock project={project} missing={missing} />
       <Morph project={project} panel={panel} />
       <p className="sr-only" aria-live="polite">
         {heard}
@@ -138,13 +114,10 @@ export default function App() {
 function NotFound() {
   return (
     <motion.div className="missing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <div className="frame frame--text missing-card">
-        <p className="mono">404</p>
-        <h2 className="frame-body">This page drifted off the grid.</h2>
-        <Link to="/" className="btn btn--dark">
-          <span className="btn-label">Back to the work</span>
-        </Link>
-      </div>
+      <h2 className="missing-title">There is no page at this address.</h2>
+      <Link to="/" className="btn btn--dark">
+        <span className="btn-label">See the work</span>
+      </Link>
     </motion.div>
   )
 }

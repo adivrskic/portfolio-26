@@ -1,0 +1,234 @@
+import { useEffect, type MouseEvent } from 'react'
+import { AnimatePresence, motion } from 'motion/react'
+import { Link, useNavigate } from 'react-router'
+import { PROJECTS } from '../data/projects'
+import { SITE } from '../data/site'
+import type { Project, Social } from '../data/types'
+import { openProject } from '../state/open'
+import { markLayoutDirty, useUI } from '../state/store'
+import { IconChat, IconClose, IconGitHub, IconLinkedIn, IconMail, IconUser, IconWindow, IconX } from './Icons'
+import { Roll } from './Roll'
+import { useUpright } from './useUpright'
+
+const EASE_OUT = [0.16, 1, 0.3, 1] as const
+const EASE_IN = [0.7, 0, 0.84, 0] as const
+
+/** a row of icons (they come in one after another, see layout.css) */
+const row = {
+  initial: { opacity: 0 },
+  animate: { opacity: 1, transition: { duration: 0.3 } },
+  exit: { opacity: 0, y: 6, filter: 'blur(5px)', transition: { duration: 0.2 } },
+} as const
+
+const SOCIAL_ICONS: Record<Social['icon'], typeof IconGitHub> = {
+  github: IconGitHub,
+  linkedin: IconLinkedIn,
+  mail: IconMail,
+  x: IconX,
+}
+
+/** the middle of the screen, for a project opened from the keyboard */
+const middle = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
+
+/**
+ * The bar along the bottom of every page: the project's name at its left, the icons in its middle (either side
+ * of the cube, which comes down between them on a project's page), and at its right end the squares that step
+ * through the projects (see Gallery) or, on a project's page, the next one.
+ */
+export function Dock({ project, missing }: { project: Project | null; missing: boolean }) {
+  const navigate = useNavigate()
+  const panel = useUI((s) => s.panel)
+  const active = useUI((s) => s.active)
+  const ready = useUI((s) => s.ready)
+  const upright = useUpright()
+  const home = !project && !panel && !missing
+  const at = project || missing ? 'project' : panel ? 'panel' : 'home'
+  const named = project ?? (home ? PROJECTS[active] : null)
+  const next = project ? PROJECTS[(PROJECTS.indexOf(project) + 1) % PROJECTS.length] : null
+
+  // the cube's spot moves with the page it is on: follow it there
+  useEffect(() => markLayoutDirty(120), [at, upright])
+
+  const open = (e: MouseEvent<HTMLAnchorElement>) => {
+    // (a new tab, or a window: the link as it is)
+    if (!named || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    openProject(navigate, named.slug, e.detail === 0 ? middle() : { x: e.clientX, y: e.clientY })
+  }
+
+  return (
+    <>
+      {/* the cube's spot */}
+      <div className="cube-anchor" data-cube-anchor data-at={at} aria-hidden="true" />
+      {/* where the field's picture is on the home page, and a project's picture on its own (until that mounts):
+          both measured by the scene */}
+      <div className="field-probe" aria-hidden="true" />
+      <div className="hero-probe" aria-hidden="true" />
+      <footer className="dock" data-at={at}>
+        {/* the cube opens its chat when clicked; this is the same for the keyboard (and screen readers) */}
+        {ready && (
+          <Link to={panel === 'chat' ? '/' : '/chat'} className="cube-chat-link" data-at={at}>
+            {panel === 'chat' ? 'Close the chat' : 'Chat with Qb'}
+          </Link>
+        )}
+        {/* the name lives on the cube; keep it for screen readers and search */}
+        {!project && (
+          <h1 className="sr-only">
+            {SITE.name}, {SITE.title}
+          </h1>
+        )}
+        <div className="dock-name">
+          <AnimatePresence initial={false}>
+            {ready && named && (upright || home) && (
+              <motion.div
+                key="name"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.8, ease: EASE_OUT, delay: 0.2 } }}
+                exit={{ opacity: 0, transition: { duration: 0.25 } }}
+              >
+                {project ? (
+                  <div className="name">
+                    <h1 className="name-title">
+                      <Roll text={named.title} />
+                    </h1>
+                    <p className="name-kind">
+                      <Roll text={named.kind} delay={0.06} />
+                    </p>
+                  </div>
+                ) : (
+                  <a href={`/work/${named.slug}`} className="name" aria-label={`Open ${named.title}: ${named.summary}`} onClick={open}>
+                    <span className="name-title">
+                      <Roll text={named.title} />
+                    </span>
+                    <span className="name-kind">
+                      <Roll text={named.kind} delay={0.06} />
+                    </span>
+                  </a>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        <nav className="dock-icons" aria-label="Menu">
+          <div className="dock-side dock-side--left">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {!ready ? null : project ? (
+                <motion.div key="project" className="icons" {...row}>
+                  <Link to="/" className="icon-btn" aria-label="Back to the projects" data-tip="Close">
+                    <IconClose />
+                  </Link>
+                </motion.div>
+              ) : (
+                <motion.div key="home" className="icons" {...row}>
+                  {/* while About, Contact or the chat is open, a way back to the work slides in */}
+                  <AnimatePresence initial={false}>
+                    {panel && (
+                      <motion.span
+                        key="close"
+                        className="icons-slide"
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: 44, transition: { duration: 0.5, ease: EASE_OUT } }}
+                        exit={{ opacity: 0, width: 0, transition: { duration: 0.3, ease: EASE_IN } }}
+                      >
+                        <Link to="/" className="icon-btn" aria-label="Back to the work" data-tip="Close">
+                          <IconClose />
+                        </Link>
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                  <Link
+                    to={panel === 'about' ? '/' : '/about'}
+                    className="icon-btn"
+                    data-active={panel === 'about' || undefined}
+                    aria-current={panel === 'about' ? 'page' : undefined}
+                    aria-label="About"
+                    data-tip="About"
+                  >
+                    <IconUser />
+                  </Link>
+                  <Link
+                    to={panel === 'contact' ? '/' : '/contact'}
+                    className="icon-btn"
+                    data-active={panel === 'contact' || undefined}
+                    aria-current={panel === 'contact' ? 'page' : undefined}
+                    aria-label="Contact"
+                    data-tip="Contact"
+                  >
+                    <IconChat />
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+          {/* (the cube comes down here on a project's page: the icons make room for it) */}
+          <span className="dock-slot" aria-hidden="true" />
+          <div className="dock-side dock-side--right">
+            <AnimatePresence mode="popLayout" initial={false}>
+              {!ready ? null : project ? (
+                <motion.div key={`p-${project.slug}`} className="icons" {...row}>
+                  {project.links.live && (
+                    <a className="icon-btn" href={project.links.live} target="_blank" rel="noreferrer" aria-label={`Visit ${project.title}`} data-tip="Visit">
+                      <IconWindow />
+                    </a>
+                  )}
+                  {project.links.repo && (
+                    <a
+                      className="icon-btn"
+                      href={project.links.repo}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`${project.title} source code`}
+                      data-tip="Code"
+                    >
+                      <IconGitHub />
+                    </a>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div key="social" className="icons" {...row}>
+                  {SITE.socials.map((s) => {
+                    const Icon = SOCIAL_ICONS[s.icon]
+                    return (
+                      <a
+                        key={s.label}
+                        className="icon-btn"
+                        href={s.href}
+                        target={s.icon === 'mail' ? undefined : '_blank'}
+                        rel="noreferrer"
+                        aria-label={s.label}
+                        data-tip={s.label}
+                      >
+                        <Icon />
+                      </a>
+                    )
+                  })}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </nav>
+
+        <div className="dock-end">
+          <AnimatePresence initial={false}>
+            {ready && next && upright && (
+              <motion.div
+                key="next"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1, transition: { duration: 0.8, ease: EASE_OUT, delay: 0.5 } }}
+                exit={{ opacity: 0, transition: { duration: 0.25 } }}
+              >
+                <Link to={`/work/${next.slug}`} className="name name--end" aria-label={`Next project: ${next.title}`}>
+                  <span className="name-title">
+                    <Roll text={next.title} />
+                  </span>
+                  <span className="name-kind">Next project</span>
+                </Link>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </footer>
+    </>
+  )
+}

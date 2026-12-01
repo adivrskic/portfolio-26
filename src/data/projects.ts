@@ -1,26 +1,22 @@
 import media from './media.generated.json'
-import type { Media, Project } from './types'
+import type { Media, Picture, Project } from './types'
 
 type GeneratedFrame = Media & { w: number; h: number }
 const generated = media as Record<
   string,
-  { accent: string; cover: number; frames: GeneratedFrame[]; scroll?: { src: string; w: number; h: number; blur?: string } }
+  { accent: string; picture: Picture; frames: GeneratedFrame[]; scroll?: { src: string; w: number; h: number; blur?: string } }
 >
 
-type Content = Omit<Project, 'accent' | 'cover' | 'blur' | 'tone' | 'media' | 'scroll'> & { accent?: string }
+type Content = Omit<Project, 'accent' | 'picture' | 'media' | 'scroll'> & { accent?: string }
 
 /** joins written content with the processed images (see scripts/process-images.mjs) */
 function project(c: Content): Project {
   const g = generated[c.slug]
-  const frames = g?.frames ?? []
-  const cover = frames[g?.cover ?? 0]
   return {
     ...c,
     accent: c.accent ?? g?.accent ?? '#ff4d23',
-    cover: cover?.src ?? '',
-    blur: cover?.blur ?? '',
-    tone: cover?.tone ?? 'dark',
-    media: frames.map(({ src, blur, alt, device, focus, w, h, tone }) => ({ src, blur, alt, device, focus, w, h, tone })),
+    picture: g?.picture ?? { src: '', small: '', pixels: '', w: 16, h: 10, alt: c.title },
+    media: (g?.frames ?? []).map(({ src, blur, alt, device, focus, w, h, tone }) => ({ src, blur, alt, device, focus, w, h, tone })),
     scroll: g?.scroll,
   }
 }
@@ -55,6 +51,34 @@ export const PROJECTS: Project[] = [
     ],
   }),
   project({
+    slug: 'lantern',
+    accent: '#ff8a3c',
+    title: 'Lantern',
+    kind: 'AI detection',
+    year: '2026',
+    summary: 'A browser extension that shows how likely the posts, images and videos you come across are to be AI-generated, right beside them.',
+    stack: ['WXT', 'React 19', 'Next.js 16', 'Cloudflare Workers', 'Hono', 'FastAPI', 'PyTorch', 'Supabase', 'Stripe', 'Fly.io'],
+    links: { live: 'https://lantern-ai.app' },
+    sections: [
+      {
+        label: 'Overview',
+        body: 'Lantern adds a small score beside the text, images and videos you see online: how likely each is to be AI-generated, how confident it is, and what moved the score. One codebase builds the extension for five browsers, and the same scores reach a web dashboard and a drop-in widget for other sites. A score is an estimate and not proof, so “not enough evidence” is a valid answer.',
+      },
+      {
+        label: 'How a check works',
+        body: 'The extension fingerprints what is on the page and answers from its own cache first. The rest goes in small batches through a Cloudflare Worker, which checks the sign-in and the plan and serves public results from the edge, to a FastAPI service that runs the detectors. Checks that were cached, failed or too short to judge are never billed.',
+      },
+      {
+        label: 'Detection',
+        body: 'Text runs on an open-weights classifier on Lantern’s own server. It was chosen by testing candidates on human writing from before AI was common and on writing from current models, and its scores are calibrated on both. Images, and stills from videos, go to a detection API.',
+      },
+      {
+        label: 'Privacy',
+        body: 'It installs with almost no permissions and checks a page only when asked, unless automatic scanning is turned on. Mail, messages, banking and sign-in pages are never scanned automatically, and the servers keep results rather than the text or images themselves.',
+      },
+    ],
+  }),
+  project({
     slug: 'nautilus',
     accent: '#3d7bff',
     title: 'Nautilus',
@@ -79,6 +103,34 @@ export const PROJECTS: Project[] = [
       {
         label: 'Marketing site',
         body: 'The Nautilus Helper streams Claude responses through a tool loop for lead capture, email drafts and call booking, with prompt caching and four layers of rate limiting, next to an ROI calculator and industry pages.',
+      },
+    ],
+  }),
+  project({
+    slug: 'nautilus-home',
+    accent: '#c98a5e',
+    title: 'Nautilus Home',
+    kind: 'Private home AI',
+    year: '2026',
+    summary: 'A private AI for the whole home, with a hub that does the thinking, a panel in every room, and nothing it hears leaving the house.',
+    stack: ['React 19', 'Vite', 'Capacitor 8', 'Three.js', 'Next.js', 'Python', 'Whisper', 'Kokoro', 'Blender'],
+    links: { live: 'https://nautilus-home.netlify.app' },
+    sections: [
+      {
+        label: 'Overview',
+        body: 'Nautilus Home is meant to run a whole house from a hub inside it: lights, shades, climate, cameras, music and the family’s day, by voice or by touch, with your voice, your video and your routines staying in the house. It grew out of the Home Dashboard and is in development. The app and its speech run today against a stand-in hub, and the hardware is still being chosen.',
+      },
+      {
+        label: 'The app',
+        body: 'One React app draws the wall panel and the phone, in Capacitor shells for Android and iPhone. A panel runs around the clock with nobody watching it, so timers are cleaned up, caches are bounded, errors heal themselves and a dropped network never signs anyone out. Rooms opens on a 3D model of the home, and anything risky asks first.',
+      },
+      {
+        label: 'Voice',
+        body: 'Speech stays on the machine. Silero finds where someone is talking, Whisper writes it down and Kokoro speaks the reply, and the wake word is spotted on the tablet itself.',
+      },
+      {
+        label: 'The film',
+        body: 'The site walks you through the house. Its scroll-driven film is 1,580 frames path-traced in Blender, fetched and decoded in a worker just ahead of the camera, with the hardware rendered as a layer of its own so it takes on the finish of whichever theme is showing.',
       },
     ],
   }),

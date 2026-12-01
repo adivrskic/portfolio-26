@@ -1,187 +1,180 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { AnimatePresence, motion, useIsPresent, usePresenceData, type Variants } from 'motion/react'
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
+import { motion, useIsPresent, type Variants } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
+import { pictureFor } from '../data/pictures'
 import type { Media, Project } from '../data/types'
-import { useUI, type Leaving } from '../state/store'
-import { CardFace, restartScroll } from './CardFace'
-import { IconArrowRight } from './Icons'
-import { Brief, underTitle, useUpright } from './LeftColumn'
+import { canFly, openProject } from '../state/open'
+import { useUI } from '../state/store'
+import { SiteScroll } from './SiteScroll'
+import { useUpright } from './useUpright'
 import './project.css'
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const
 
-const frameIn: Variants = {
-  hidden: { opacity: 0, y: 70, scale: 0.965 },
-  show: (i: number = 0) => ({
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: { duration: 1, ease: EASE_OUT, delay: Math.min(i, 2) * 0.08 },
-  }),
+const rise: Variants = {
+  hidden: { opacity: 0, y: 44 },
+  show: (i: number = 0) => ({ opacity: 1, y: 0, transition: { duration: 1, ease: EASE_OUT, delay: Math.min(i, 3) * 0.07 } }),
 }
 
-const inView = { initial: 'hidden', whileInView: 'show', viewport: { once: true, margin: '0px 0px -8% 0px' } } as const
-
-/** two project pages passing: the same time and curve for both, so they move as one strip */
-const SLIDE = { duration: 1.05, ease: [0.76, 0, 0.24, 1] } as const
-
-const page: Variants = {
-  // arriving from another project page: from just below the screen (just above, going back)
-  away: (dir: number) => ({ y: dir * window.innerHeight }),
-  here: { y: 0, transition: SLIDE },
-  // leaving for another project page it slides the other way; when the next project's picture grows into
-  // that page's hero it fades where it is; otherwise it drops away
-  exit: (leaving?: Leaving) =>
-    leaving?.slide
-      ? { y: -leaving.slide * window.innerHeight, transition: SLIDE }
-      : leaving?.expanding
-        ? { opacity: 0, filter: 'blur(6px)', transition: { duration: 0.5, ease: [0.4, 0, 0.2, 1] } }
-        : { opacity: 0, y: 30, transition: { duration: 0.35, ease: [0.7, 0, 0.84, 0] } },
-}
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const inView = { initial: 'hidden', whileInView: 'show', viewport: { once: true, margin: '0px 0px -6% 0px' } } as const
 
 /**
- * A page leaving for another project page: it is fixed exactly where it is on screen, showing only what
- * was in view (the rest of it must not slide into sight), and the window goes back to the top for the
- * page coming in. Until the two have passed, the right column sits above the left one (on phones it would
- * otherwise show through the page on its way out). The same when it fades for the next project's picture
- * growing into that page's hero.
+ * A project: its picture, whole and sharp, across the top of the page (the pixels of the home page resolve
+ * into it, see Morph), then what it is, how it was built and what it looks like, and the next project, as
+ * pixels again. The page scrolls on its own, above the dock.
  */
-function holdInPlace(el: HTMLElement) {
-  const r = el.getBoundingClientRect()
-  const below = Math.max(0, r.bottom - window.innerHeight)
-  Object.assign(el.style, {
-    position: 'fixed',
-    top: `${r.top}px`,
-    left: `${r.left}px`,
-    width: `${r.width}px`,
-    margin: '0',
-    clipPath: `inset(${Math.max(0, -r.top)}px 0 ${below}px 0)`,
-  })
-  const root = document.documentElement
-  root.setAttribute('data-page-slide', '')
-  window.setTimeout(() => root.removeAttribute('data-page-slide'), SLIDE.duration * 1000 + 150)
-  window.scrollTo({ top: 0, behavior: 'instant' })
-}
-
-/**
- * The right-hand column of a project: the project's card from the gallery, grown, then the rest of its
- * media and the next project. The written case study opens over the cube on the left (LeftColumn).
- * `arrive` is set when it comes from another project page: it slides in from below (from above, going
- * back) as that page slides out.
- */
-export function ProjectPage({ project, next, arrive = 0 }: { project: Project; next: Project; arrive?: 0 | 1 | -1 }) {
-  const rest = project.media.filter((m) => m.src !== project.cover)
-  const ref = useRef<HTMLElement>(null)
-  const [from] = useState(arrive)
-  // On a phone the page scrolls on its own, under the cube, its title and the menu, which stay at the top
-  // of the screen (see project.css): its top edge blurs and fades once it has moved, and the case study
-  // opens at its top (brought into view)
+export function ProjectPage({ project, next }: { project: Project; next: Project }) {
+  const navigate = useNavigate()
   const upright = useUpright()
-  const study = useUI((s) => s.ready && s.infoMode)
+  // come by a picture's flight, the page comes in under it as it lands
+  const [flown] = useState(() => useUI.getState().morph?.slug === project.slug)
+
+  // Esc closes it
   useEffect(() => {
-    if (!upright && study) ref.current?.scrollTo({ top: 0, behavior: 'smooth' })
-  }, [study, upright])
-  const onScroll = () => {
-    if (!upright) document.documentElement.toggleAttribute('data-scrolled-under', (ref.current?.scrollTop ?? 0) > 4)
-  }
-  useEffect(() => () => document.documentElement.removeAttribute('data-scrolled-under'), [])
-  // leaving for another project page: hold still where it is, then slide out
-  const present = useIsPresent()
-  const leaving = usePresenceData() as Leaving | undefined
-  useLayoutEffect(() => {
-    if (!present && (leaving?.slide || leaving?.expanding) && ref.current) holdInPlace(ref.current)
-  }, [present, leaving])
-  // arriving: only its first screen comes into view as it slides (coming down from above, what is below
-  // that would otherwise pass over the page on its way out)
-  useLayoutEffect(() => {
-    const el = ref.current
-    if (!from || !el) return
-    const top = el.getBoundingClientRect().top - from * window.innerHeight
-    const shown = window.innerHeight - top
-    el.style.clipPath = `inset(0 0 ${Math.max(0, el.offsetHeight - shown)}px 0)`
-  }, [from])
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) navigate('/')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+
+  // the link that was followed has gone with the old page: the keyboard and screen readers carry on from this
+  // one (and the keys scroll it)
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => ref.current?.focus({ preventScroll: true }), [])
+
+  const [first, ...rest] = project.sections
+  const facts: [string, string][] = [
+    ['Year', project.year],
+    ['Built with', project.stack.join(', ')],
+  ]
   return (
     <motion.article
       ref={ref}
       className="detail"
       aria-label={project.title}
-      variants={page}
-      custom={from}
-      initial={from ? 'away' : false}
-      animate="here"
-      exit="exit"
-      onAnimationComplete={(done) => {
-        if (done === 'here') ref.current?.style.removeProperty('clip-path')
-      }}
-      onScroll={onScroll}
+      tabIndex={-1}
+      data-scroll-own
+      // (the picture is drawn by the scene until it lands; everything else fades)
+      exit={{ opacity: 0, transition: { duration: 0.32, ease: [0.4, 0, 0.2, 1] } }}
     >
-      {/* a phone's case study, at the top of the page (on wide screens it is over the cube, see LeftColumn) */}
-      <AnimatePresence initial={false}>
-        {!upright && study && (
-          <motion.div
-            key="study"
-            id="project-brief"
-            className="brief"
-            role="region"
-            aria-label={`${project.title}: case study`}
-            tabIndex={0}
-            {...underTitle}
-          >
-            <Brief project={project} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <div className="stack">
-        <Hero project={project} still={from !== 0} />
-        {rest.map((m, i) => (
-          <MediaFrame key={m.src} media={m} index={i + 1} />
-        ))}
-      </div>
+      <Hero project={project} flown={flown} />
+      <motion.div
+        className="detail-body"
+        initial={{ opacity: 0, y: 26 }}
+        animate={{ opacity: 1, y: 0, transition: { duration: 1.1, ease: EASE_OUT, delay: flown ? 0.95 : 0.25 } }}
+      >
+        <header className="lead">
+          {/* (on a wide screen its name is in the dock) */}
+          {!upright && (
+            <div className="lead-name">
+              <h1 className="name-title">{project.title}</h1>
+              <p className="name-kind">{project.kind}</p>
+            </div>
+          )}
+          <p className="lead-summary">{project.summary}</p>
+          <div className="lead-side">
+            <dl className="facts">
+              {facts.map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {(project.links.live || project.links.repo) && (
+              <p className="lead-links">
+                {project.links.live && (
+                  <a href={project.links.live} target="_blank" rel="noreferrer">
+                    Visit {project.title}
+                  </a>
+                )}
+                {project.links.repo && (
+                  <a href={project.links.repo} target="_blank" rel="noreferrer">
+                    Read the code
+                  </a>
+                )}
+              </p>
+            )}
+          </div>
+        </header>
 
-      <NextProject project={next} />
+        {first && <Part section={first} />}
+
+        {project.scroll && (
+          <motion.figure className="shot shot--wide" variants={rise} {...inView}>
+            <SiteScroll scroll={project.scroll} />
+            <figcaption className="caption">{project.title}, from top to bottom</figcaption>
+          </motion.figure>
+        )}
+
+        {rest.map((s) => (
+          <Part key={s.label} section={s} />
+        ))}
+
+        <div className="shots">
+          {project.media.map((m, i) => (
+            <Shot key={m.src} media={m} index={i} wide={i === 0 && project.media.length % 2 === 1} />
+          ))}
+        </div>
+
+        <NextProject project={next} />
+      </motion.div>
     </motion.article>
   )
 }
 
-/** the gallery card, grown: same face and proportions, so it reads as the card that was clicked */
-function Hero({ project, still }: { project: Project; still: boolean }) {
-  const slug = project.slug
-  // while a copy of it is flying here from the gallery (or back there) that copy stands in for it
-  const standIn = useUI((s) => s.morph?.slug === slug)
-  // shrinking back into the gallery: it stays hidden for the rest of the page's exit
+/** where a picture is cropped from, as the field has it (see PixelField) */
+export const heart = (p: Project['picture']) => (p.focus === undefined ? undefined : { objectPosition: `${p.focus * 100}% 50%` })
+
+/** the picture. While the scene is drawing it (on its way here from the field, or back there) this one is
+ *  out of sight, holding its place */
+function Hero({ project, flown }: { project: Project; flown: boolean }) {
+  const flying = useUI((s) => s.morph?.slug === project.slug)
   const present = useIsPresent()
-  const leftByMorph = useRef(false)
-  if (!present && standIn) leftByMorph.current = true
-  // arriving by a click in the gallery it is already in place (under its stand-in), and sliding in from
-  // another project it comes with its page; otherwise it rises in
-  const [grown] = useState(() => still || useUI.getState().morph?.slug === slug)
-  const cover = project.media.find((m) => m.src === project.cover)
+  // gone back to pixels: it stays out of sight for the rest of the page's exit
+  const left = useRef(false)
+  if (!present && flying) left.current = true
+  const p = project.picture
   return (
     <motion.div
       className="hero"
-      data-hero={slug}
-      role="img"
-      aria-label={cover?.alt ?? project.title}
-      style={standIn || leftByMorph.current ? { visibility: 'hidden' } : undefined}
-      initial={grown ? false : { opacity: 0, y: 70, scale: 0.965 }}
-      animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 1, ease: EASE_OUT } }}
+      data-hero={project.slug}
+      style={flying || left.current ? { visibility: 'hidden' } : undefined}
+      initial={flown ? false : { opacity: 0, scale: 0.985 }}
+      animate={{ opacity: 1, scale: 1, transition: { duration: 1.1, ease: EASE_OUT } }}
     >
-      <div className="card rim" style={{ '--card-accent': project.accent } as CSSProperties}>
-        <CardFace project={project} />
-      </div>
+      <img
+        src={pictureFor(project)}
+        width={p.w}
+        height={p.h}
+        alt={p.alt}
+        fetchPriority="high"
+        decoding="async"
+        draggable={false}
+        style={heart(p)}
+      />
     </motion.div>
   )
 }
 
+/** a part of the case study: what it covers on the left, the text on the right */
+function Part({ section: s }: { section: Project['sections'][number] }) {
+  return (
+    <motion.section className="part" variants={rise} {...inView}>
+      <h2 className="part-label">{s.label}</h2>
+      <p className="part-body">{s.body}</p>
+    </motion.section>
+  )
+}
+
 /** a picture in its frame, its caption under it */
-function MediaFrame({ media: m, index }: { media: Media; index: number }) {
+function Shot({ media: m, index, wide }: { media: Media; index: number; wide: boolean }) {
   const ratio = m.w && m.h ? m.w / m.h : 16 / 10
   return (
-    <motion.figure className="shot" variants={frameIn} custom={index} {...inView}>
-      <div className={`frame frame--media frame--${m.device}`} style={{ '--ratio': ratio } as CSSProperties}>
-        <img className="frame-blur" src={m.blur} alt="" aria-hidden="true" />
+    <motion.figure className={wide ? 'shot shot--wide' : 'shot'} variants={rise} custom={index % 2} {...inView}>
+      <div className={`frame frame--${m.device}`} style={{ '--ratio': ratio } as CSSProperties}>
+        <img className="frame-blur" src={m.blur} alt="" aria-hidden="true" loading="lazy" />
         <div className="frame-frost" />
         <div className="frame-shot">
           <img
@@ -189,67 +182,45 @@ function MediaFrame({ media: m, index }: { media: Media; index: number }) {
             alt={m.alt}
             width={m.w}
             height={m.h}
-            loading={index < 2 ? 'eager' : 'lazy'}
+            loading="lazy"
             decoding="async"
             style={m.focus ? { objectPosition: m.focus } : undefined}
           />
         </div>
       </div>
-      <figcaption className="frame-caption mono">
-        <span className="frame-num">{String(index + 1).padStart(2, '0')}</span>
-        {m.alt}
-      </figcaption>
+      <figcaption className="caption">{m.alt}</figcaption>
     </motion.figure>
   )
 }
 
 /**
- * The next project. Its picture takes off from here and grows into that project's hero (see Morph), and
- * the rest of that page comes in under it. The picture is the top of the site's full-length capture
- * (what the hero scrolls through), so the flight starts that capture's pass from the top as it leaves.
+ * The next project, as pixels: clicked, they resolve into its picture on their way to the top of its page
+ * (see Morph).
  */
 function NextProject({ project }: { project: Project }) {
   const navigate = useNavigate()
-  const shot = useRef<HTMLDivElement>(null)
-  // the picture in flight stands in for this one, which stays hidden while this page fades
-  const flying = useUI((s) => s.morph?.source === 'next' && s.morph.slug === project.slug)
+  const box = useRef<HTMLDivElement>(null)
+  // the pixels in flight stand in for these, which stay hidden while this page fades
+  const flying = useUI((s) => !!s.morph?.from && s.morph.dir === 'open' && s.morph.slug === project.slug)
   const open = (e: MouseEvent<HTMLAnchorElement>) => {
     // (a new tab, or a window: the link as it is)
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || reducedMotion()) return
-    const r = shot.current?.getBoundingClientRect()
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canFly()) return
+    const r = box.current?.getBoundingClientRect()
     if (!r) return
     e.preventDefault()
-    restartScroll(project.slug)
-    useUI.getState().setMorph({
-      dir: 'expand',
-      slug: project.slug,
-      from: { x: r.left, y: r.top, w: r.width, h: r.height },
-      source: 'next',
-    })
-    navigate(`/work/${project.slug}`)
+    const at = e.detail === 0 ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: e.clientX, y: e.clientY }
+    openProject(navigate, project.slug, at, { x: r.left, y: r.top, w: r.width, h: r.height })
   }
   return (
-    <motion.div variants={frameIn} {...inView}>
-      <Link
-        to={`/work/${project.slug}`}
-        className="frame frame--next"
-        data-tone={project.tone}
-        aria-label={`Next project: ${project.title}`}
-        onClick={open}
-      >
-        <img className="frame-blur" src={project.blur} alt="" aria-hidden="true" />
-        <div className="frame-frost" />
-        <div ref={shot} className="next-shot" style={flying ? { visibility: 'hidden' } : undefined}>
-          <img src={project.scroll?.src ?? project.cover} alt="" loading="lazy" decoding="async" />
+    <motion.div className="next" variants={rise} {...inView}>
+      <Link to={`/work/${project.slug}`} className="next-link" aria-label={`Next project: ${project.title}`} onClick={open}>
+        <div ref={box} className="next-pixels" style={flying ? { visibility: 'hidden' } : undefined}>
+          <img src={project.picture.pixels} alt="" loading="lazy" draggable={false} style={heart(project.picture)} />
         </div>
-        <div className="next-meta">
-          <span className="mono">Next project</span>
-          <span className="next-title">
-            {project.title}
-            <IconArrowRight />
-          </span>
-          <span className="next-kind">{project.kind}</span>
-        </div>
+        <span className="next-name">
+          <span className="name-title">{project.title}</span>
+          <span className="name-kind">Next project</span>
+        </span>
       </Link>
     </motion.div>
   )

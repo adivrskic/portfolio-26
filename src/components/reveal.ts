@@ -1,11 +1,13 @@
 import type { Variants } from 'motion/react'
+import { config } from '../config'
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const
 const EASE_IN = [0.7, 0, 0.84, 0] as const
 
 /**
- * The right-hand column's blocks (About, Contact, the chat): each rises in on a stagger after the
- * gallery has gone, and falls away before it returns. `custom` is the block's place in the stagger.
+ * The right-hand column's blocks (About, Contact, the chat): each rises in on a stagger as the field draws in
+ * round the cube (config.motion.reveal, revealStagger), and falls away before it returns. `custom` is the
+ * block's place in the stagger.
  */
 export const block: Variants = {
   hidden: { opacity: 0, y: 30, filter: 'blur(6px)' },
@@ -13,7 +15,7 @@ export const block: Variants = {
     opacity: 1,
     y: 0,
     filter: 'blur(0px)',
-    transition: { duration: 0.9, ease: EASE_OUT, delay: 0.08 + i * 0.07 },
+    transition: { duration: config.motion.reveal, ease: EASE_OUT, delay: 0.26 + i * config.motion.revealStagger },
   }),
   exit: (i: number) => ({
     opacity: 0,

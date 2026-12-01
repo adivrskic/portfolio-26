@@ -6,13 +6,15 @@ import { existsSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 
-// `scroll` sizes a site's full-length capture (the cards' scroll), where the usual 1440x900 doesn't suit
-// it: wider for a site that centres its content (its header then sits well clear of a card's rounded
-// corners), taller for one that is a single screen (so it fills a card without being cropped at the sides)
+// `scroll` sizes a site's full-length capture (what its page scrolls through), where the usual 1440x900 doesn't
+// suit it: wider for a site that centres its content, taller for one that is a single screen (false: none)
 export const TARGETS = [
   { slug: 'plumeform', url: 'https://plumeform.com' },
+  { slug: 'lantern', url: 'https://lantern-ai.app', stitch: true },
   // scroll-driven sections only draw as a visitor scrolls: its full-length capture is stitched from screens
   { slug: 'nautilus', url: 'https://nautilusinventory.com', sections: 4, stitch: true },
+  // (its film is pinned while it plays, so there is nothing to scroll through: its page has the film's frames)
+  { slug: 'nautilus-home', url: 'https://nautilus-home.netlify.app', scroll: false },
   { slug: 'nimbus', url: 'https://nimbuswebsites.com', scroll: { width: 1920, height: 1200 } },
   { slug: 'xsbl', url: 'https://xsbl.io' },
   { slug: 'afs', url: 'https://americanflooringservices.com' },

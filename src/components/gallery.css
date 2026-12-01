@@ -1,0 +1,111 @@
+/* The home page: the pixel field is drawn in the scene; this is what takes the pointer over it, and the squares
+   that step through the projects. */
+
+.gallery-field {
+  position: fixed;
+  inset: 0 0 var(--dock);
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html[data-cube-hover] .gallery-field {
+  cursor: grab;
+}
+
+/* without WebGL there is no field: the picture's pixels, as they are */
+.gallery-still {
+  display: none;
+}
+
+html[data-no-webgl] .gallery-still {
+  position: fixed;
+  inset: 0 0 var(--dock);
+  display: block;
+  width: 100%;
+  height: calc(100% - var(--dock));
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+/* a square for each project, at the right end of the dock */
+.progress {
+  position: fixed;
+  right: calc(var(--pad) - 6px);
+  bottom: calc((var(--dock) - 28px) / 2 + var(--safe-bottom));
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.progress-pixel {
+  position: relative;
+  width: 13px;
+  height: 100%;
+  transition: width 0.7s var(--ease-out);
+  animation: pixel-in 0.5s var(--ease-out) backwards;
+}
+
+.progress-pixel::before {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  right: 3.5px;
+  top: calc(50% - 3px);
+  height: 6px;
+  background: color-mix(in srgb, var(--ink) 20%, transparent);
+  transition: background-color 0.5s var(--ease-out);
+}
+
+.progress-pixel[data-on] {
+  width: 31px;
+}
+
+.progress-pixel[data-on]::before {
+  background: var(--ink);
+}
+
+@media (hover: hover) {
+  .progress-pixel:not([data-on]):hover::before {
+    background: color-mix(in srgb, var(--ink) 48%, transparent);
+  }
+}
+
+@keyframes pixel-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+@media (max-width: 859px) {
+  .gallery-field,
+  html[data-no-webgl] .gallery-still {
+    inset: 0 0 calc(var(--dock-home) + var(--safe-bottom));
+  }
+
+  html[data-no-webgl] .gallery-still {
+    height: calc(100% - var(--dock-home) - var(--safe-bottom));
+  }
+
+  /* over the name */
+  .progress {
+    left: 50%;
+    right: auto;
+    bottom: calc(var(--dock) + 60px + var(--safe-bottom));
+    translate: -50% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-pixel {
+    animation: none;
+  }
+}

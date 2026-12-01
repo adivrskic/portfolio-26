@@ -1,7 +1,14 @@
 {
   "plumeform": {
     "accent": "#1f534f",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/plumeform/picture.webp",
+      "small": "/projects/plumeform/picture-1200.webp",
+      "pixels": "/projects/plumeform/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Plumeform's home page, results and a live chart standing in front of fluted green glass"
+    },
     "frames": [
       {
         "src": "/projects/plumeform/live-desktop.webp",
@@ -78,14 +85,103 @@
     ],
     "scroll": {
       "src": "/projects/plumeform/scroll.webp",
-      "w": 960,
-      "h": 3600,
+      "w": 1280,
+      "h": 4800,
       "blur": "/projects/plumeform/scroll-blur.webp"
+    }
+  },
+  "lantern": {
+    "accent": "#9d743a",
+    "picture": {
+      "src": "/projects/lantern/picture.webp",
+      "small": "/projects/lantern/picture-1200.webp",
+      "pixels": "/projects/lantern/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Five fluted glass lamps, the bars of the Lantern mark, glowing behind a feed it has read and the card that says why"
+    },
+    "frames": [
+      {
+        "src": "/projects/lantern/live-desktop.webp",
+        "blur": "/projects/lantern/live-desktop-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The Lantern homepage",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/lantern/extension.webp",
+        "blur": "/projects/lantern/extension-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "A score beside each post, and the card that explains it",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/lantern/dashboard-dark.webp",
+        "blur": "/projects/lantern/dashboard-dark-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The dashboard",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/lantern/popup.webp",
+        "blur": "/projects/lantern/popup-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The whole page at a glance, from the toolbar",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/lantern/live-mobile.webp",
+        "blur": "/projects/lantern/live-mobile-blur.webp",
+        "w": 760,
+        "h": 1645,
+        "device": "mobile",
+        "alt": "Lantern on a phone",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/lantern/images.webp",
+        "blur": "/projects/lantern/images-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "A likelihood for images too, with what stood out",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/lantern/private.webp",
+        "blur": "/projects/lantern/private-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "Private pages are left alone",
+        "tone": "dark"
+      }
+    ],
+    "scroll": {
+      "src": "/projects/lantern/scroll.webp",
+      "w": 1280,
+      "h": 4800,
+      "blur": "/projects/lantern/scroll-blur.webp"
     }
   },
   "nautilus": {
     "accent": "#1d2e43",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/nautilus/picture.webp",
+      "small": "/projects/nautilus/picture-1200.webp",
+      "pixels": "/projects/nautilus/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Nautilus on three screens down the aisle of a warehouse stacked with blue and amber boxes"
+    },
     "frames": [
       {
         "src": "/projects/nautilus/live-desktop.webp",
@@ -145,14 +241,108 @@
     ],
     "scroll": {
       "src": "/projects/nautilus/scroll.webp",
-      "w": 960,
-      "h": 3600,
+      "w": 1280,
+      "h": 4800,
       "blur": "/projects/nautilus/scroll-blur.webp"
     }
   },
+  "nautilus-home": {
+    "accent": "#647135",
+    "picture": {
+      "src": "/projects/nautilus-home/picture.webp",
+      "small": "/projects/nautilus-home/picture-1200.webp",
+      "pixels": "/projects/nautilus-home/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "The panel on the wall of the great room, with the dining table and the garden beyond it",
+      "focus": 0.86
+    },
+    "frames": [
+      {
+        "src": "/projects/nautilus-home/film-room.webp",
+        "blur": "/projects/nautilus-home/film-room-blur.webp",
+        "w": 1600,
+        "h": 900,
+        "device": "desktop",
+        "alt": "The great room from the site’s film, rendered in Blender",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/live-desktop.webp",
+        "blur": "/projects/nautilus-home/live-desktop-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The Nautilus site",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/panel-rooms.webp",
+        "blur": "/projects/nautilus-home/panel-rooms-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "Rooms: every light is a column to drag",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/panel-climate.webp",
+        "blur": "/projects/nautilus-home/panel-climate-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "Climate, room by room",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/phone-home.webp",
+        "blur": "/projects/nautilus-home/phone-home-blur.webp",
+        "w": 520,
+        "h": 1125,
+        "device": "mobile",
+        "alt": "The same home on a phone",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/panel-music.webp",
+        "blur": "/projects/nautilus-home/panel-music-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "Music, through the speakers",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/panel-privacy.webp",
+        "blur": "/projects/nautilus-home/panel-privacy-blur.webp",
+        "w": 1280,
+        "h": 800,
+        "device": "desktop",
+        "alt": "Everything that leaves the house, listed",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/nautilus-home/film-point.webp",
+        "blur": "/projects/nautilus-home/film-point-blur.webp",
+        "w": 1600,
+        "h": 900,
+        "device": "desktop",
+        "alt": "A Point, the voice tile, on the kitchen island",
+        "tone": "light"
+      }
+    ]
+  },
   "nimbus": {
     "accent": "#223d8f",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/nimbus/picture.webp",
+      "small": "/projects/nimbus/picture-1200.webp",
+      "pixels": "/projects/nimbus/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Sites made with Nimbus rising out of a sea of dots at sunset",
+      "focus": 0.46
+    },
     "frames": [
       {
         "src": "/projects/nimbus/nimbus3.webp",
@@ -202,14 +392,22 @@
     ],
     "scroll": {
       "src": "/projects/nimbus/scroll.webp",
-      "w": 960,
-      "h": 2411,
+      "w": 1280,
+      "h": 3214,
       "blur": "/projects/nimbus/scroll-blur.webp"
     }
   },
   "ljiljan": {
     "accent": "#1c2b55",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/ljiljan/picture.webp",
+      "small": "/projects/ljiljan/picture-1200.webp",
+      "pixels": "/projects/ljiljan/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "A golden lily under the stars, between Ljiljan on a phone and on the web",
+      "focus": 0.42
+    },
     "frames": [
       {
         "src": "/projects/ljiljan/og.webp",
@@ -250,14 +448,22 @@
     ],
     "scroll": {
       "src": "/projects/ljiljan/scroll.webp",
-      "w": 960,
-      "h": 933,
+      "w": 1280,
+      "h": 1244,
       "blur": "/projects/ljiljan/scroll-blur.webp"
     }
   },
   "xsbl": {
     "accent": "#6c65d1",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/xsbl/picture.webp",
+      "small": "/projects/xsbl/picture-1200.webp",
+      "pixels": "/projects/xsbl/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "A beam of violet light scanning a site, with XSBL’s dashboard behind it",
+      "focus": 0.62
+    },
     "frames": [
       {
         "src": "/projects/xsbl/xsbl2.webp",
@@ -308,14 +514,21 @@
     ],
     "scroll": {
       "src": "/projects/xsbl/scroll.webp",
-      "w": 960,
-      "h": 3600,
+      "w": 1280,
+      "h": 4800,
       "blur": "/projects/xsbl/scroll-blur.webp"
     }
   },
   "keyfall": {
     "accent": "#a57121",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/keyfall/picture.webp",
+      "small": "/projects/keyfall/picture-1200.webp",
+      "pixels": "/projects/keyfall/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Notes falling as bars of light onto a piano, with Keyfall’s sheet music on an iPad"
+    },
     "frames": [
       {
         "src": "/projects/keyfall/app-player.webp",
@@ -356,14 +569,21 @@
     ],
     "scroll": {
       "src": "/projects/keyfall/scroll.webp",
-      "w": 960,
-      "h": 838,
+      "w": 1280,
+      "h": 1117,
       "blur": "/projects/keyfall/scroll-blur.webp"
     }
   },
   "halo": {
     "accent": "#b58e2c",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/halo/picture.webp",
+      "small": "/projects/halo/picture-1200.webp",
+      "pixels": "/projects/halo/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "A golden bust with neon type orbiting its head"
+    },
     "frames": [
       {
         "src": "/projects/halo/live-desktop-2.webp",
@@ -395,14 +615,21 @@
     ],
     "scroll": {
       "src": "/projects/halo/scroll.webp",
-      "w": 960,
-      "h": 839,
+      "w": 1280,
+      "h": 1118,
       "blur": "/projects/halo/scroll-blur.webp"
     }
   },
   "afs": {
     "accent": "#253d5e",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/afs/picture.webp",
+      "small": "/projects/afs/picture-1200.webp",
+      "pixels": "/projects/afs/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "American Flooring Services on two screens and a phone, standing on herringbone oak"
+    },
     "frames": [
       {
         "src": "/projects/afs/live-desktop.webp",
@@ -453,14 +680,22 @@
     ],
     "scroll": {
       "src": "/projects/afs/scroll.webp",
-      "w": 960,
-      "h": 3600,
+      "w": 1280,
+      "h": 4800,
       "blur": "/projects/afs/scroll-blur.webp"
     }
   },
   "dashboard": {
     "accent": "#ff4d23",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/dashboard/picture.webp",
+      "small": "/projects/dashboard/picture-1200.webp",
+      "pixels": "/projects/dashboard/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "The dashboard on a tablet on a plaster wall, in the morning sun",
+      "focus": 0.57
+    },
     "frames": [
       {
         "src": "/projects/dashboard/time.webp",
@@ -512,7 +747,15 @@
   },
   "earnings": {
     "accent": "#124eb8",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/earnings/picture.webp",
+      "small": "/projects/earnings/picture-1200.webp",
+      "pixels": "/projects/earnings/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "A year of earnings as green blocks, in front of the extension’s calendar and popup",
+      "focus": 0.74
+    },
     "frames": [
       {
         "src": "/projects/earnings/screenshot-1-panel.webp",
@@ -564,7 +807,14 @@
   },
   "pinnacle": {
     "accent": "#131c43",
-    "cover": 0,
+    "picture": {
+      "src": "/projects/pinnacle/picture.webp",
+      "small": "/projects/pinnacle/picture-1200.webp",
+      "pixels": "/projects/pinnacle/picture-pixels.webp",
+      "w": 2400,
+      "h": 1500,
+      "alt": "Pinnacle’s website between plaster columns on navy"
+    },
     "frames": [
       {
         "src": "/projects/pinnacle/live-desktop.webp",
@@ -614,8 +864,8 @@
     ],
     "scroll": {
       "src": "/projects/pinnacle/scroll.webp",
-      "w": 960,
-      "h": 3326,
+      "w": 1280,
+      "h": 4435,
       "blur": "/projects/pinnacle/scroll-blur.webp"
     }
   }

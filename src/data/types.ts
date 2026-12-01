@@ -17,6 +17,20 @@ export type Media = {
 
 export type Tone = 'light' | 'dark'
 
+/** a project's main image, 16:10: as pixels it is the home page's background, and sharp it heads its page */
+export type Picture = {
+  src: string
+  /** 1200px wide, for small screens */
+  small: string
+  /** 96 by 60, to be shown pixelated */
+  pixels: string
+  w: number
+  h: number
+  alt: string
+  /** how far across it its heart is (0 to 1, the middle unless it says): what a narrow screen shows of it */
+  focus?: number
+}
+
 export type Section = { label: string; body: string }
 
 export type Project = {
@@ -25,23 +39,18 @@ export type Project = {
   /** short category line shown under the title, e.g. "Warehouse platform" */
   kind: string
   year: string
-  /** one-line description for cards and meta tags */
+  /** one-line description for the page and meta tags */
   summary: string
   stack: string[]
   links: { live?: string; repo?: string }
   /** glow colour for the cube when this project is in focus */
   accent: string
-  /** main image (sharp) */
-  cover: string
-  /** heavily blurred version of the cover for the card background */
-  blur: string
-  /** tone of that blur behind the card's label: light gets dark text */
-  tone: Tone
+  picture: Picture
   media: Media[]
-  /** a full-length capture of the live site (from the top down), panned through on the card, and its top
-   *  blurred (the card's frame round it) */
+  /** a full-length capture of the live site (from the top down), panned through on its page, and its top
+   *  blurred (the frame round it) */
   scroll?: { src: string; w: number; h: number; blur?: string }
-  /** written case study, shown when the info toggle is on */
+  /** the written case study */
   sections: Section[]
 }
 

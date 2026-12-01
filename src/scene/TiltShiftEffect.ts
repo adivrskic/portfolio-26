@@ -1,33 +1,25 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
-import { Uniform, Vector2, Vector4 } from 'three'
+import { Uniform, Vector2 } from 'three'
 
 /**
- * Tilt-shift: a sharp horizontal band through the cube, blurring progressively above and below it.
- * The blur is confined to a soft-edged region (the cube's column) so the rest of the page stays crisp.
+ * Tilt-shift: a sharp horizontal band through the cube, blurring progressively above and below it. The blur
+ * keeps to a soft round about the cube, so the rest of the page (the pixel field) stays crisp.
  * Variable-radius golden-angle disk blur, single pass.
  */
 const fragment = /* glsl */ `
-  uniform float uFocus;
+  uniform vec2 uCentre;
+  uniform vec2 uSize;
   uniform float uBand;
   uniform float uRamp;
   uniform float uMaxBlur;
-  uniform vec4 uRegion;
-  uniform vec2 uSoft;
-  uniform float uAll;
-
-  float regionMask(vec2 uv) {
-    float mx = smoothstep(uRegion.x - uSoft.x, uRegion.x + uSoft.x, uv.x)
-             * (1.0 - smoothstep(uRegion.z - uSoft.x, uRegion.z + uSoft.x, uv.x));
-    float my = smoothstep(uRegion.y - uSoft.y, uRegion.y + uSoft.y, uv.y)
-             * (1.0 - smoothstep(uRegion.w - uSoft.y, uRegion.w + uSoft.y, uv.y));
-    return mx * my;
-  }
+  uniform vec2 uRound;
 
   float blurAmount(vec2 uv) {
-    float d = max(abs(uv.y - uFocus) - uBand, 0.0);
+    // in the cube's own sizes, from its middle
+    vec2 p = (uv - uCentre) / uSize;
+    float d = max(abs(p.y) - uBand, 0.0);
     float a = smoothstep(0.0, uRamp, d);
-    // uAll blurs the whole region evenly (the cube behind a project's case study)
-    return max(a * a, uAll) * regionMask(uv);
+    return a * a * (1.0 - smoothstep(uRound.x, uRound.x + uRound.y, length(p)));
   }
 
   void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
@@ -58,34 +50,25 @@ export class TiltShiftEffect extends Effect {
       attributes: EffectAttribute.CONVOLUTION,
       blendFunction: BlendFunction.SRC,
       uniforms: new Map<string, Uniform>([
-        ['uFocus', new Uniform(0.5)],
-        ['uBand', new Uniform(0.05)],
-        ['uRamp', new Uniform(0.3)],
+        ['uCentre', new Uniform(new Vector2(0.5, 0.5))],
+        ['uSize', new Uniform(new Vector2(0.2, 0.2))],
+        ['uBand', new Uniform(0.1)],
+        ['uRamp', new Uniform(0.8)],
         ['uMaxBlur', new Uniform(10)],
-        ['uRegion', new Uniform(new Vector4(-0.2, -0.2, 0.5, 1.2))],
-        ['uSoft', new Uniform(new Vector2(0.05, 0.05))],
-        ['uAll', new Uniform(0)],
+        ['uRound', new Uniform(new Vector2(0.6, 0.5))],
       ]),
     })
   }
 
-  /** all values in uv space (y up), blur in device px */
-  set(
-    focus: number,
-    band: number,
-    ramp: number,
-    maxBlur: number,
-    region: [number, number, number, number],
-    soft: [number, number],
-    all = 0,
-  ) {
+  /** the cube's middle and size in uv space (y up), the band, ramp and round in the cube's sizes, the blur in
+   *  device px */
+  set(centre: [number, number], size: [number, number], band: number, ramp: number, blur: number, round: [number, number]) {
     const u = this.uniforms
-    u.get('uFocus')!.value = focus
+    ;(u.get('uCentre')!.value as Vector2).set(...centre)
+    ;(u.get('uSize')!.value as Vector2).set(...size)
     u.get('uBand')!.value = band
     u.get('uRamp')!.value = ramp
-    u.get('uMaxBlur')!.value = maxBlur
-    ;(u.get('uRegion')!.value as Vector4).set(...region)
-    ;(u.get('uSoft')!.value as Vector2).set(...soft)
-    u.get('uAll')!.value = all
+    u.get('uMaxBlur')!.value = blur
+    ;(u.get('uRound')!.value as Vector2).set(...round)
   }
 }

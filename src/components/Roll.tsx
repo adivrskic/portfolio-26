@@ -12,8 +12,8 @@ export function Roll({ text, delay = 0, className }: { text: string; delay?: num
           key={text}
           className="roll-line"
           initial={{ y: '110%' }}
-          animate={{ y: '0%', transition: { duration: 0.85, ease: EASE_OUT, delay: 0.12 + delay } }}
-          exit={{ y: '-110%', transition: { duration: 0.42, ease: EASE_IN, delay: delay * 0.5 } }}
+          animate={{ y: '0%', transition: { duration: 0.8, ease: EASE_OUT, delay: 0.24 + delay } }}
+          exit={{ y: '-110%', transition: { duration: 0.3, ease: EASE_IN, delay: delay * 0.5 } }}
         >
           {text}
         </motion.span>
