@@ -5,7 +5,6 @@ import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { bus, useUI, type Morph, type Rect } from '../state/store'
 import { isDark } from '../state/theme'
-import { useTweakVersion } from '../state/tweaks'
 import { BREAKPOINT } from './Backdrop'
 import { fullPicture, smallPictures, THUMB } from './pictures'
 
@@ -24,8 +23,25 @@ import { fullPicture, smallPictures, THUMB } from './pictures'
  */
 
 const COUNT = PROJECTS.length
-/** a next-project card's picture, in pixels (picture-pixels.webp, see scripts/process-images.mjs) */
-const MOSAIC = { w: 96, h: 60 }
+/** a next-project card's picture, in pixels (picture-pixels.webp, see scripts/process-images.mjs), and the
+ *  level of the field's small pictures that averages about as much of one as a pixel of it does (should the
+ *  card's own image not be there to take over from) */
+const MOSAIC = { w: 48, h: 30 }
+const MOSAIC_LOD = Math.log2(THUMB.w / MOSAIC.w) - 0.2
+
+/** a next-project card's image, as a texture the field can start out as: the very pixels the card shows */
+function cardTexture(src: string): THREE.Texture | null {
+  const img = [...document.querySelectorAll<HTMLImageElement>('.next-pixels img')].find((i) => i.getAttribute('src') === src)
+  if (!img?.complete || !img.naturalWidth) return null
+  const tex = new THREE.Texture(img)
+  tex.flipY = false
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.magFilter = THREE.NearestFilter
+  tex.minFilter = THREE.NearestFilter
+  tex.generateMipmaps = false
+  tex.needsUpdate = true
+  return tex
+}
 
 const vertexShader = /* glsl */ `
   attribute vec2 aCell;
@@ -167,6 +183,8 @@ const fragmentShader = /* glsl */ `
   uniform float uClip;
   uniform float uCorner;
   uniform vec2 uMosaic;
+  uniform sampler2D uCard;
+  uniform float uCardOn;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -213,10 +231,11 @@ const fragmentShader = /* glsl */ `
     if (a < 0.004) discard;
 
     vec3 col = vColor;
-    // (off a next-project card: the card's own, larger pixels)
+    // (off a next-project card: the card's own, larger pixels, from its own image if it is there)
     if (uMosaic.x > 0.5) {
       vec2 uv = vUv0 + clamp(vLocal, 0.0, 1.0) * vUvSize;
-      col = textureLod(uPix, vec3((floor(uv * uMosaic) + 0.5) / uMosaic, vLayer), 1.2).rgb;
+      vec2 cell = (floor(uv * uMosaic) + 0.5) / uMosaic;
+      col = uCardOn > 0.5 ? texture(uCard, cell).rgb : textureLod(uPix, vec3(cell, vLayer), ${MOSAIC_LOD.toFixed(2)}).rgb;
     }
     if (vSharp > 0.03) {
       // finer and finer, a doubling at a time, each giving way quickly to the next
@@ -266,8 +285,6 @@ function heroSpot(slug: string): Rect | null {
 type Beat = { t: number; amp: number; at: number }
 
 export function PixelField() {
-  // (the blocks' size is read while rendering, the rest every frame: a tweak renders it again)
-  useTweakVersion()
   const gl = useThree((s) => s.gl)
   const width = useThree((s) => s.size.width)
   const height = useThree((s) => s.size.height)
@@ -391,6 +408,8 @@ export function PixelField() {
           uClip: { value: 0 },
           uCorner: { value: 0 },
           uMosaic: { value: new THREE.Vector2() },
+          uCard: { value: null as THREE.Texture | null },
+          uCardOn: { value: 0 },
         },
       }),
     [],
@@ -415,7 +434,10 @@ export function PixelField() {
      *  is over it) */
     flight: null as Morph | null,
     hold: 0,
+    /** off a next-project card: that card's image */
+    card: null as THREE.Texture | null,
   })
+  useEffect(() => () => sim.current.card?.dispose(), [])
   if (sim.current.level.length !== cols) {
     const s = sim.current
     s.level = new Float32Array(cols)
@@ -429,13 +451,13 @@ export function PixelField() {
     }
   }
 
-  // a new project in focus sends a beat out from the middle
+  // a new project in focus sends a beat out from the middle, a little stronger than the field's own
   useEffect(
     () =>
       useUI.subscribe((s, prev) => {
         if (s.active === prev.active || reduced) return
         const sm = sim.current
-        sm.beats.push({ t: sm.time, amp: 0.5, at: 0 })
+        sm.beats.push({ t: sm.time, amp: Math.min(0.5, config.pixels.beatStrength * 1.2), at: 0 })
       }),
     [reduced],
   )
@@ -455,11 +477,15 @@ export function PixelField() {
     // (off a next-project card, it starts out as that card's pixels)
     const card = !!flight && flight.dir === 'open' && !!flight.from
     if (flight !== s.flight) {
+      s.card?.dispose()
+      s.card = null
       if (flight) {
         s.hold = 8
         if (card) {
           s.level.fill(1.35)
           s.lens.r = 0
+          const p = PROJECTS.find((x) => x.slug === flight.slug)
+          if (p) s.card = cardTexture(p.picture.pixels)
         }
       }
       s.flight = flight
@@ -644,6 +670,8 @@ export function PixelField() {
     uu.uSteps.value = Math.max(2, Math.min(6, Math.round(Math.log2((rect.w / cols) * dpr))))
     uu.uRound.value = Math.min(1, Math.max(0, cfg.rounding)) * (card ? loose : 1)
     uu.uMosaic.value.set(card ? MOSAIC.w : 0, card ? MOSAIC.h : 0)
+    uu.uCard.value = (card && s.card) || blank
+    uu.uCardOn.value = card && s.card ? 1 : 0
     uu.uLight.value = cfg.light
     uu.uAlpha.value = smooth(0, 0.12, s.vis)
     // in flight, it takes on the frame's corners (off a card, it has them already)

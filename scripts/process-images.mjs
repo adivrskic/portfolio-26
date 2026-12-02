@@ -14,8 +14,8 @@ const OUT = 'public/projects'
 const MEDIA = 'src/data/media.generated.json'
 /** the field's own copy of a picture: enough for its blocks, and for a first look at it */
 const THUMB = { w: 256, h: 160 }
-/** a picture as pixels, as the next-project card shows it */
-const PIXELS = { w: 96, h: 60 }
+/** a picture as pixels, as the next-project card shows it (as big as the field's blocks: PixelField's MOSAIC) */
+const PIXELS = { w: 48, h: 30 }
 
 const args = process.argv.slice(2)
 const only = args.filter((a) => !a.startsWith('--'))

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { animate, motion, useMotionValue, type AnimationPlaybackControls } from 'motion/react'
+import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { config } from '../config'
 import { PROJECTS } from '../data/projects'
@@ -224,7 +224,7 @@ export function Gallery() {
         onPointerCancel={onPointerUp}
         onClick={onClick}
       />
-      <Progress active={active} onSeek={(i) => goTo(nearestVirtual(i))} />
+      <Progress active={active} pos={pos} onSeek={(i) => goTo(nearestVirtual(i))} />
       <p className="sr-only" aria-live="polite">
         Project {active + 1} of {COUNT}: {PROJECTS[active]?.title}
       </p>
@@ -232,12 +232,16 @@ export function Gallery() {
   )
 }
 
-/** a small square for each project, the one in focus drawn out: click one to go to it, or drag along them.
- *  At the right end of the dock; on a phone over its name */
-function Progress({ active, onSeek }: { active: number; onSeek: (i: number) => void }) {
+/** a hairline, and on it a short mark at the project in focus, which glides along it as the gallery turns: off
+ *  one end and on again at the other. Click along it to go to a project, or drag. At the right end of the dock;
+ *  on a phone over its name */
+function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<number>; onSeek: (i: number) => void }) {
   const track = useRef<HTMLDivElement>(null)
   const scrubbing = useRef(false)
   const upright = useUpright()
+  // (the mark is as long as one project's share of the line; a second one follows a whole line behind)
+  const at = useTransform(pos, (v) => `${mod(v, COUNT) * 100}%`)
+  const again = useTransform(pos, (v) => `${(mod(v, COUNT) - COUNT) * 100}%`)
   const seek = (x: number) => {
     const r = track.current?.getBoundingClientRect()
     if (!r?.width) return
@@ -267,9 +271,10 @@ function Progress({ active, onSeek }: { active: number; onSeek: (i: number) => v
       onPointerUp={() => (scrubbing.current = false)}
       onPointerCancel={() => (scrubbing.current = false)}
     >
-      {PROJECTS.map((p, i) => (
-        <span key={p.slug} className="progress-pixel" data-on={i === active || undefined} style={{ animationDelay: `${0.9 + i * 0.035}s` }} />
-      ))}
+      <span className="progress-line">
+        <motion.span className="progress-mark" style={{ width: `${100 / COUNT}%`, x: at }} />
+        <motion.span className="progress-mark" style={{ width: `${100 / COUNT}%`, x: again }} />
+      </span>
     </div>
   )
 }

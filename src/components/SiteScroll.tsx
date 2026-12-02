@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react'
 import { config } from '../config'
 import type { Project } from '../data/types'
-import { useTweakVersion } from '../state/tweaks'
 
 /** how long one pass down a site and back up takes, by how many screens the capture holds */
 const cycleFor = (w: number, h: number) =>
@@ -12,8 +11,6 @@ const cycleFor = (w: number, h: number) =>
  * recording, set in a little from the edges of its frame, on its own colours blurred.
  */
 export function SiteScroll({ scroll: { src, w, h, blur } }: { scroll: NonNullable<Project['scroll']> }) {
-  // (its pace is a setting: a tweak renders it again)
-  useTweakVersion()
   return (
     <div className="site">
       <img className="site-blur" src={blur} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false} />

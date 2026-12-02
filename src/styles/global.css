@@ -3,9 +3,9 @@
   /* surface */
   --bg: #f3f3f1;
   --ink: #161616;
-  /* the second tone of the two-tone type: 4.6:1 on the page, so it passes WCAG AA as body text (it was
-     #9a9a96, 2.5:1) */
-  --ink-2: #6e6e69;
+  /* the second tone of the two-tone type: 5.5:1 on the page (7.4:1 after dark), a little more than WCAG AA
+     asks, since its strokes are thin */
+  --ink-2: #62625d;
   --ink-3: #c4c4bf;
   --line: rgba(22, 22, 22, 0.07);
 
@@ -28,7 +28,12 @@
   /* type */
   --font: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --mono: 'Geist Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  --t-name: clamp(20px, 1.55vw, 24px);
+  /* light throughout: what sets one thing apart from another is its tone, never its weight. Large type is the
+     lightest and small type a touch heavier, so every size has much the same stroke */
+  --w-large: 200;
+  --w: 270;
+  --w-small: 330;
+  --t-name: clamp(19px, 1.4vw, 22px);
   --t-body: 15px;
   --t-card: clamp(19px, 1.5vw, 23px);
 
@@ -53,13 +58,28 @@
   color-scheme: dark;
 }
 
+/* (pale type on a dark page looks heavier than dark type on a pale one: after dark it is lighter still) */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --w-large: 160;
+    --w: 230;
+    --w-small: 300;
+  }
+}
+
+:root[data-theme='dark'] {
+  --w-large: 160;
+  --w: 230;
+  --w-small: 300;
+}
+
 /* and after dark (config.backdrop.dark is the same as --bg, for the scene): each colour by day, then by night,
    whichever color-scheme says (a browser without light-dark() keeps the day's, above) */
 @supports (color: light-dark(#000, #fff)) {
   :root {
     --bg: light-dark(#f3f3f1, #101011);
     --ink: light-dark(#161616, #f2f1ee);
-    --ink-2: light-dark(#6e6e69, #9b9a95);
+    --ink-2: light-dark(#62625d, #a3a29d);
     --ink-3: light-dark(#c4c4bf, #55554f);
     --line: light-dark(rgba(22, 22, 22, 0.07), rgba(255, 255, 255, 0.09));
     --error: light-dark(#d2462b, #ff8a6b);
@@ -88,6 +108,7 @@ body {
   color: var(--ink);
   font-family: var(--font);
   font-size: var(--t-body);
+  font-weight: var(--w);
   line-height: 1.45;
   font-feature-settings: 'ss01', 'cv11';
   -webkit-font-smoothing: antialiased;
@@ -133,7 +154,7 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 450;
+  font-weight: inherit;
 }
 
 ::selection {
@@ -310,7 +331,7 @@ h3 {
 
 .btn-label {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: var(--w-small);
 }
 
 /* bare icons: no background, just the glyph, brightening on hover */
@@ -322,7 +343,7 @@ h3 {
   place-items: center;
   border-radius: 12px;
   color: var(--ink);
-  opacity: 0.5;
+  opacity: 0.62;
   transition:
     opacity 0.3s var(--ease-out),
     scale 0.35s var(--ease-out);
@@ -358,6 +379,7 @@ h3 {
   left: 50%;
   translate: -50% -3px;
   font-size: 12px;
+  font-weight: var(--w-small);
   line-height: 1.3;
   color: var(--ink);
   white-space: nowrap;

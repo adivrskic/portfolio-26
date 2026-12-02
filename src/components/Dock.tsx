@@ -32,7 +32,7 @@ const middle = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
 
 /**
  * The bar along the bottom of every page: the project's name at its left, the icons in its middle (either side
- * of the cube, which comes down between them on a project's page), and at its right end the squares that step
+ * of the cube, which comes down between them on a project's page), and at its right end the line that steps
  * through the projects (see Gallery) or, on a project's page, the next one.
  */
 export function Dock({ project, missing }: { project: Project | null; missing: boolean }) {

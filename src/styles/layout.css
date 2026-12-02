@@ -156,9 +156,9 @@ html[data-cube-drag] * {
 .name-title,
 .name-kind {
   font-size: var(--t-name);
-  font-weight: 450;
-  line-height: 1.18;
-  letter-spacing: -0.016em;
+  font-weight: var(--w-large);
+  line-height: 1.22;
+  letter-spacing: -0.012em;
 }
 
 .name-kind {
@@ -243,14 +243,14 @@ html[data-cube-drag] * {
   }
 }
 
-/* the open section (About, Contact) gets a small square under its icon: a pixel */
+/* the open section (About, Contact) gets a hairline under its icon */
 .icon-btn[data-active]::before {
   content: '';
   position: absolute;
   left: 50%;
-  bottom: 1px;
-  width: 4px;
-  height: 4px;
+  bottom: 2px;
+  width: 14px;
+  height: 1px;
   background: var(--ink);
   translate: -50% 0;
 }
@@ -298,6 +298,7 @@ html[data-cube-drag] * {
 
 .missing-title {
   font-size: clamp(20px, 1.85vw, 29px);
+  font-weight: var(--w-large);
   line-height: 1.24;
   letter-spacing: -0.015em;
   text-wrap: balance;
@@ -312,7 +313,7 @@ html[data-cube-drag] * {
     --cube-panel: min(28vw, 14.5dvh, 124px);
     --cube-dock: 46px;
     --dock: 60px;
-    /* on the home page the name and the squares are over the icons */
+    /* on the home page the name and the line are over the icons */
     --dock-home: 150px;
     --pad: 10px;
     --hero-w: calc(100vw - 2 * var(--pad));

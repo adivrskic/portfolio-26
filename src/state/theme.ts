@@ -1,8 +1,8 @@
 import { config } from '../config'
 
 /**
- * Light or dark: the system's own setting, unless config.theme pins one (the tweak panel can try each). The
- * stylesheets' colours follow `color-scheme` (see global.css), and the scene asks here, every frame.
+ * Light or dark: the system's own setting, unless config.theme pins one. The stylesheets' colours follow
+ * `color-scheme` (see global.css), and the scene asks here, every frame.
  */
 const system = window.matchMedia('(prefers-color-scheme: dark)')
 

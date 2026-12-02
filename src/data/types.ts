@@ -22,7 +22,7 @@ export type Picture = {
   src: string
   /** 1200px wide, for small screens */
   small: string
-  /** 96 by 60, to be shown pixelated */
+  /** 48 by 30, to be shown pixelated */
   pixels: string
   w: number
   h: number

@@ -4,7 +4,6 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { config } from '../config'
 import { bus, useUI } from '../state/store'
-import { useTweaks, useTweakVersion } from '../state/tweaks'
 import { ATLAS_COLS, ATLAS_ROWS, createLetterAtlas, glyphIndex, NAME_ROWS } from './letters'
 import { glowColor } from './palette'
 
@@ -318,13 +317,10 @@ const fragmentLight = /* glsl */ `#include <transmission_fragment>
 
 export function VoxelCube() {
   // (what is read while rendering: the blocks' shape, the letters and the puzzle; everything else is read
-  // every frame. The tweak panel changing any of it renders this again, see src/state/tweaks)
-  useTweakVersion()
-  const replay = useTweaks((s) => s.replay)
+  // every frame)
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   const turns = reduced ? 0 : Math.max(0, Math.round(config.cube.scramble))
-  // (a replay: the same number of turns again, scrambled anew)
-  const puzzle = useMemo(() => buildPuzzle(turns), [turns, replay])
+  const puzzle = useMemo(() => buildPuzzle(turns), [turns])
   const vox = PITCH * (1 - config.cube.gap)
   const rounding = config.cube.rounding
   const voxels = puzzle.voxels
@@ -637,8 +633,7 @@ export function VoxelCube() {
     }
     const OPEN = Math.max(0.001, cfg.open)
 
-    // (or while the tweak panel holds it open)
-    const parted = ready && (!!panel || useTweaks.getState().preview.open)
+    const parted = ready && !!panel
     if (parted && !s.wasParted) s.partedAt = t
     s.wasParted = parted
 

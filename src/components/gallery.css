@@ -1,5 +1,5 @@
-/* The home page: the pixel field is drawn in the scene; this is what takes the pointer over it, and the squares
-   that step through the projects. */
+/* The home page: the pixel field is drawn in the scene; this is what takes the pointer over it, and the line
+   that steps through the projects. */
 
 .gallery-field {
   position: fixed;
@@ -30,58 +30,71 @@ html[data-no-webgl] .gallery-still {
   image-rendering: pixelated;
 }
 
-/* a square for each project, at the right end of the dock */
+/* a hairline at the right end of the dock, with a mark gliding along it. The line is a pixel thin; what takes
+   the pointer round it is as tall as a button */
 .progress {
+  --hair: 1px;
   position: fixed;
-  right: calc(var(--pad) - 6px);
-  bottom: calc((var(--dock) - 28px) / 2 + var(--safe-bottom));
+  right: var(--pad);
+  bottom: calc((var(--dock) - 44px) / 2 + var(--safe-bottom));
   z-index: 4;
-  display: flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 6px;
-  border-radius: 8px;
+  width: clamp(156px, 14.5vw, 221px);
+  height: 44px;
   cursor: pointer;
   touch-action: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.progress-pixel {
-  position: relative;
-  width: 13px;
-  height: 100%;
-  transition: width 0.7s var(--ease-out);
-  animation: pixel-in 0.5s var(--ease-out) backwards;
-}
-
-.progress-pixel::before {
-  content: '';
+.progress-line {
   position: absolute;
-  left: 3.5px;
-  right: 3.5px;
-  top: calc(50% - 3px);
-  height: 6px;
-  background: color-mix(in srgb, var(--ink) 20%, transparent);
-  transition: background-color 0.5s var(--ease-out);
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  height: var(--hair);
+  overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  transition:
+    height 0.4s var(--ease-out),
+    background-color 0.4s var(--ease-out);
+  animation: line-in 1.4s var(--ease-out) 0.7s backwards;
 }
 
-.progress-pixel[data-on] {
-  width: 31px;
-}
-
-.progress-pixel[data-on]::before {
+.progress-mark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
   background: var(--ink);
 }
 
 @media (hover: hover) {
-  .progress-pixel:not([data-on]):hover::before {
-    background: color-mix(in srgb, var(--ink) 48%, transparent);
+  .progress:hover {
+    --hair: 2px;
   }
 }
 
-@keyframes pixel-in {
+.progress:focus-visible,
+.progress:active {
+  --hair: 2px;
+}
+
+/* from the keyboard, a thin round outline hugs the line (in place of the page's usual ring round the whole of it) */
+.progress:focus-visible {
+  outline: none;
+}
+
+.progress:focus-visible .progress-line {
+  outline: 1px solid var(--ink);
+  outline-offset: 7px;
+  border-radius: 1px;
+}
+
+@keyframes line-in {
   from {
-    opacity: 0;
-    scale: 0.4;
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
   }
 }
 
@@ -99,13 +112,14 @@ html[data-no-webgl] .gallery-still {
   .progress {
     left: 50%;
     right: auto;
-    bottom: calc(var(--dock) + 60px + var(--safe-bottom));
+    bottom: calc(var(--dock) + 54px + var(--safe-bottom));
+    width: min(44vw, 182px);
     translate: -50% 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .progress-pixel {
+  .progress-line {
     animation: none;
   }
 }

@@ -11,22 +11,12 @@ import { applyTheme } from './state/theme'
 // scroll), so the browser's own restoring on back/forward would only fight it
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
-const start = () => {
-  applyTheme()
-  createRoot(document.getElementById('root')!).render(
-    <StrictMode>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
-    </StrictMode>,
-  )
-}
+applyTheme()
 
-// in local development, the tweak panel (src/tweaks), with the settings changed last time put back before the
-// app renders; a build leaves it out
-if (import.meta.env.DEV) {
-  import('./tweaks/boot')
-    .then((tweaks) => tweaks.boot())
-    .catch((e) => console.error('[tweaks]', e))
-    .finally(start)
-} else start()
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <App />
+    </BrowserRouter>
+  </StrictMode>,
+)

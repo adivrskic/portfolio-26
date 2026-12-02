@@ -1,7 +1,4 @@
-/**
- * Settings for the cube, the lens, the pixel field, the gallery and the page's motion. In local development
- * the tweak panel (src/tweaks, press ` or its button) changes them live and copies what changed as JSON.
- */
+/** Settings for the cube, the lens, the pixel field, the gallery and the page's motion. */
 export const config = {
   /** light or dark: as the visitor's system is set ('auto'), or always the one */
   theme: {
@@ -35,12 +32,12 @@ export const config = {
     envLight: 0.55,
     /** how deep the letters are pressed in, and how strongly their walls catch the light */
     letterDepth: 2,
-    letterRelief: 0.5,
+    letterRelief: 0.65,
     /** the letters themselves: weight, size (a share of a block) and how soft their walls are (px of blur
      *  on a 256px block) */
-    letterWeight: 900,
+    letterWeight: 340,
     letterSize: 0.74,
-    letterBevel: 3,
+    letterBevel: 2,
     /** how dark the joints between blocks are */
     groove: 0.1,
 
@@ -113,8 +110,7 @@ export const config = {
     floorGlowSize: 3.2,
 
     // ---- the puzzle
-    /** quarter turns it starts away from solved, to turn back once it has appeared (0: it appears solved;
-     *  changed in the tweak panel, it scrambles and solves again) */
+    /** quarter turns it starts away from solved, to turn back once it has appeared (0: it appears solved) */
     scramble: 0,
     /** seconds per turn, and the pause between turns */
     moveSeconds: 0.26,
@@ -133,11 +129,11 @@ export const config = {
     show: 'always' as 'home' | 'always',
 
     // ---- the blocks
-    /** how big one is, px, on a wide screen and on a phone */
-    size: 13,
-    phoneSize: 10,
+    /** how big one is, px, on a wide screen and on a phone (24: about 2,000 of them on a 1440 by 900 screen) */
+    size: 24,
+    phoneSize: 16,
     /** the gap round it (a share of its size), and its corners (a share of half its size) */
-    gap: 0.08,
+    gap: 0.16,
     rounding: 0.28,
     /** how much its upper edge catches the light */
     light: 0.1,
@@ -151,13 +147,13 @@ export const config = {
 
     // ---- the field's shape
     /** how tall the columns stand on average (1: the whole height of the field) */
-    reach: 0.8,
+    reach: 0.72,
     /** how much shorter the columns at the sides are */
     taper: 0.12,
     /** their ends: over how many blocks they shrink, how small they get, and how ragged they are */
-    ends: 9,
+    ends: 7,
     endSize: 0.18,
-    ragged: 0.75,
+    ragged: 0.22,
     /** the room kept round the cube: where the blocks start (times its size), how softly, and how small they
      *  are right at it */
     clear: 0.4,
@@ -166,19 +162,19 @@ export const config = {
 
     // ---- motion
     /** overall tempo */
-    speed: 0.5,
+    speed: 0.24,
     /** how much the columns swell and ebb in slow waves, how often a beat ripples through them and how hard,
      *  and how fast they jump up and fall back */
-    waves: 0.5,
-    beats: 1.2,
-    beatStrength: 0.55,
-    attack: 14,
-    release: 5,
+    waves: 0.3,
+    beats: 0.4,
+    beatStrength: 0.26,
+    attack: 3.5,
+    release: 1.6,
     /** how far the columns ride up and down, and the blocks from side to side (in blocks), and how much they
      *  swell and shrink as a wave passes */
-    sway: 1.1,
-    drift: 0.22,
-    breathe: 0.28,
+    sway: 0.45,
+    drift: 0.06,
+    breathe: 0.12,
 
     // ---- under the pointer
     /** how far round it the blocks resolve into the picture, px, how softly (a share of that), and how far
@@ -192,7 +188,7 @@ export const config = {
      *  middle out, and the empty rows between one picture and the next */
     stagger: 0.55,
     chance: 0.45,
-    rollGap: 7,
+    rollGap: 4,
 
     // ---- opening a project
     /** how wide the edge is that the pixels resolve across (a share of the way it has to go) */
@@ -229,10 +225,10 @@ export const config = {
 
   /** scrolling through the projects */
   gallery: {
-    // ---- the heavy spring it turns on (soft, a little under-damped, with mass)
-    stiffness: 48,
-    damping: 14.5,
-    mass: 1.6,
+    // ---- the heavy spring it turns on (soft, a little under-damped, with mass: about 1.1 s a step)
+    stiffness: 34,
+    damping: 13.3,
+    mass: 1.8,
     /** how far a wheel or trackpad has to push for one project, px, and a drag (a share of the window's height) */
     wheel: 24,
     drag: 0.42,
