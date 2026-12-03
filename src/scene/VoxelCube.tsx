@@ -18,10 +18,7 @@ const QUARTER = Math.PI / 2
 const TAU = Math.PI * 2
 /* parted, the blocks turn on their own, with room to (partRoom, partShrink) and a flick on a reply
    (partKick); the core's glow while the cube is open, its light (scaled with the cube, so it looks the same
-   at any size) and the haze round the orb (coreLight, hazeSize, hazeOpacity); its pool of light on the
-   floor (floorGlow, floorGlowSize): settings, see src/config.ts */
-/** how strong the core's pool of light on the floor gets (times config.cube.floorGlow) */
-const FLOOR_GLOW_OPACITY = 0.32
+   at any size) and the haze round the orb (coreLight, hazeSize, hazeOpacity): settings, see src/config.ts */
 /** how high the light that casts the shadow stands over the floor (its slant reaches out from under it) */
 const LIGHT_HEIGHT = 9
 const WHITE = new THREE.Color(1, 1, 1)
@@ -337,8 +334,6 @@ export function VoxelCube() {
   const hazeMat = useRef<THREE.SpriteMaterial>(null)
   const hazeMap = useMemo(hazeTexture, [])
   useEffect(() => () => hazeMap.dispose(), [hazeMap])
-  const floorGlow = useRef<THREE.Mesh>(null)
-  const floorGlowMat = useRef<THREE.MeshBasicMaterial>(null)
   const tintA = useRef<THREE.PointLight>(null)
   const key = useRef<THREE.DirectionalLight>(null)
   const fill = useRef<THREE.HemisphereLight>(null)
@@ -841,14 +836,6 @@ export function VoxelCube() {
       haze.current.visible = hazeMat.current.opacity > 0.002
       haze.current.scale.setScalar(cfg.hazeSize)
     }
-    // and on the floor under it, a pool of its light
-    if (floorGlow.current && floorGlowMat.current) {
-      floorGlowMat.current.color.copy(s.glow)
-      floorGlowMat.current.opacity = burn * cfg.floorGlow * FLOOR_GLOW_OPACITY * (0.94 + Math.sin(t * 1.7) * 0.06)
-      floorGlow.current.visible = floorGlowMat.current.opacity > 0.002
-      floorGlow.current.position.y = -scale * (1 + cfg.shadowDrop) + 0.002
-      floorGlow.current.scale.setScalar(cfg.floorGlowSize * scale)
-    }
   }, -1)
 
   return (
@@ -903,11 +890,6 @@ export function VoxelCube() {
           {/* (wide enough for a long shadow from a slanted light) */}
           <planeGeometry args={[9, 9]} />
           <shadowMaterial ref={floorMat} transparent depthWrite={false} color="#2a241e" opacity={0.22} />
-        </mesh>
-        {/* the core's light pooling on the floor while the cube is open (see the frame loop) */}
-        <mesh ref={floorGlow} rotation-x={-Math.PI / 2} renderOrder={-399} visible={false}>
-          <planeGeometry args={[1, 1]} />
-          <meshBasicMaterial ref={floorGlowMat} map={hazeMap} transparent depthWrite={false} toneMapped={false} opacity={0} />
         </mesh>
       </group>
     </>

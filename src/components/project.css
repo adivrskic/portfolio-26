@@ -321,6 +321,11 @@
   image-rendering: pixelated;
 }
 
+/* the scene draws the pixel field here itself (see PixelField): the image is for where there is no WebGL */
+html:not([data-no-webgl]) .next-pixels img {
+  visibility: hidden;
+}
+
 /* (the pixels hold still under the pointer: a click hands them to the scene exactly where they are) */
 .next-name .name-kind {
   transition: color 0.4s var(--ease-out);

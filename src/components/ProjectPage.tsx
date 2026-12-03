@@ -194,14 +194,13 @@ function Shot({ media: m, index, wide }: { media: Media; index: number; wide: bo
 }
 
 /**
- * The next project, as pixels: clicked, they resolve into its picture on their way to the top of its page
- * (see Morph).
+ * The next project, as pixels: while this card is on screen the scene draws the pixel field in its place, as on
+ * the home page (see PixelField; its image is for where there is no WebGL). Clicked, they resolve into the
+ * project's picture on their way to the top of its page (see Morph).
  */
 function NextProject({ project }: { project: Project }) {
   const navigate = useNavigate()
   const box = useRef<HTMLDivElement>(null)
-  // the pixels in flight stand in for these, which stay hidden while this page fades
-  const flying = useUI((s) => !!s.morph?.from && s.morph.dir === 'open' && s.morph.slug === project.slug)
   const open = (e: MouseEvent<HTMLAnchorElement>) => {
     // (a new tab, or a window: the link as it is)
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canFly()) return
@@ -214,7 +213,7 @@ function NextProject({ project }: { project: Project }) {
   return (
     <motion.div className="next" variants={rise} {...inView}>
       <Link to={`/work/${project.slug}`} className="next-link" aria-label={`Next project: ${project.title}`} onClick={open}>
-        <div ref={box} className="next-pixels" style={flying ? { visibility: 'hidden' } : undefined}>
+        <div ref={box} className="next-pixels" data-next={project.slug} data-field>
           <img src={project.picture.pixels} alt="" loading="lazy" draggable={false} style={heart(project.picture)} />
         </div>
         <span className="next-name">

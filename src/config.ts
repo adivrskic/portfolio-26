@@ -104,10 +104,6 @@ export const config = {
      *  (0 = straight down, under the cube; more, a longer shadow falling further away) */
     shadowAngle: -3.14,
     shadowSlant: 0,
-    /** while the cube is open, its glowing centre lights the floor under it in the project's colour, in a
-     *  pool this wide (in the cube's units) */
-    floorGlow: 0.8,
-    floorGlowSize: 3.2,
 
     // ---- the puzzle
     /** quarter turns it starts away from solved, to turn back once it has appeared (0: it appears solved) */
@@ -129,9 +125,9 @@ export const config = {
     show: 'always' as 'home' | 'always',
 
     // ---- the blocks
-    /** how big one is, px, on a wide screen and on a phone (24: about 2,000 of them on a 1440 by 900 screen) */
-    size: 24,
-    phoneSize: 16,
+    /** how big one is, px, on a wide screen and on a phone (16: about 4,500 of them on a 1440 by 900 screen) */
+    size: 16,
+    phoneSize: 11,
     /** the gap round it (a share of its size), and its corners (a share of half its size) */
     gap: 0.16,
     rounding: 0.28,
@@ -151,7 +147,7 @@ export const config = {
     /** how much shorter the columns at the sides are */
     taper: 0.12,
     /** their ends: over how many blocks they shrink, how small they get, and how ragged they are */
-    ends: 7,
+    ends: 9,
     endSize: 0.18,
     ragged: 0.22,
     /** the room kept round the cube: where the blocks start (times its size), how softly, and how small they
@@ -172,8 +168,8 @@ export const config = {
     release: 1.6,
     /** how far the columns ride up and down, and the blocks from side to side (in blocks), and how much they
      *  swell and shrink as a wave passes */
-    sway: 0.45,
-    drift: 0.06,
+    sway: 0.6,
+    drift: 0.08,
     breathe: 0.12,
 
     // ---- under the pointer
@@ -188,11 +184,21 @@ export const config = {
      *  middle out, and the empty rows between one picture and the next */
     stagger: 0.55,
     chance: 0.45,
-    rollGap: 4,
+    rollGap: 6,
 
     // ---- opening a project
     /** how wide the edge is that the pixels resolve across (a share of the way it has to go) */
     openSoft: 0.5,
+
+    // ---- the chat: round the cube its blocks come and go as particles, streaming along rays from it
+    /** cycles a second: at rest (both ways), while Qb thinks (in, towards the cube), and as it answers (out) */
+    flow: 0.22,
+    flowThinking: 0.6,
+    flowAnswering: 0.42,
+    /** how far one travels at the round's edge, in blocks (less towards the middle), and how far past the edge
+     *  the scatter of them reaches */
+    flowTravel: 4,
+    flowHalo: 5,
   },
 
   /** the tilt-shift lens over the cube (its strongest blur is config.cube.tiltShift) */
