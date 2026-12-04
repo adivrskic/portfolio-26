@@ -125,8 +125,9 @@ export function ProjectPage({ project, next }: { project: Project; next: Project
   )
 }
 
-/** where a picture is cropped from, as the field has it (see PixelField) */
-export const heart = (p: Project['picture']) => (p.focus === undefined ? undefined : { objectPosition: `${p.focus * 100}% 50%` })
+/** where a picture is cropped from, as the field has it (see PixelField): across, at its focus, and down, from
+ *  its top */
+export const heart = (p: Project['picture']) => ({ objectPosition: `${(p.focus ?? 0.5) * 100}% 0%` })
 
 /** the picture. While the scene is drawing it (on its way here from the field, or back there) this one is
  *  out of sight, holding its place */

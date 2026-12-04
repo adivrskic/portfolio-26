@@ -15,7 +15,7 @@ function project(c: Content): Project {
   return {
     ...c,
     accent: c.accent ?? g?.accent ?? '#ff4d23',
-    picture: g?.picture ?? { src: '', small: '', pixels: '', w: 16, h: 10, alt: c.title },
+    picture: g?.picture ?? { src: '', small: '', pixels: '', w: 2, h: 1, alt: c.title },
     media: (g?.frames ?? []).map(({ src, blur, alt, device, focus, w, h, tone }) => ({ src, blur, alt, device, focus, w, h, tone })),
     scroll: g?.scroll,
   }

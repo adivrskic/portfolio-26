@@ -204,7 +204,8 @@ const vertexShader = /* glsl */ `
     vLayer = layer;
     vLift = lift * calm;
     vUvSize = uCover / uGrid;
-    vec2 heart = vec2(mix(0.5 * uCover.x, 1.0 - 0.5 * uCover.x, uFocus[int(layer + 0.5)]), 0.5);
+    // (across, where its focus is; down, from its top: a site's first screen keeps its menu and headline)
+    vec2 heart = vec2(mix(0.5 * uCover.x, 1.0 - 0.5 * uCover.x, uFocus[int(layer + 0.5)]), 0.5 * uCover.y);
     vUv0 = (vec2(c / uGrid.x, row / uGrid.y) - 0.5) * uCover + heart;
 
     // its one colour

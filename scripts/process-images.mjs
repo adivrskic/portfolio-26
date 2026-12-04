@@ -13,9 +13,9 @@ import config from './media.config.mjs'
 const OUT = 'public/projects'
 const MEDIA = 'src/data/media.generated.json'
 /** the field's own copy of a picture: enough for its blocks, and for a first look at it */
-const THUMB = { w: 256, h: 160 }
+const THUMB = { w: 256, h: 128 }
 /** a picture as pixels, as the next-project card shows it (as big as the field's blocks: PixelField's MOSAIC) */
-const PIXELS = { w: 48, h: 30 }
+const PIXELS = { w: 48, h: 24 }
 
 const args = process.argv.slice(2)
 const only = args.filter((a) => !a.startsWith('--'))
@@ -141,10 +141,16 @@ async function frames(slug, cfg) {
   return out
 }
 
-/** the project's picture: large, small, and as pixels */
+/** the project's picture: large, small, and as pixels. It is 2:1 (one of another shape is cut to it, keeping its
+ *  top: a site's first screen keeps its menu and headline) */
 async function picture(slug, cfg) {
-  const src = `assets-src/${slug}/picture.png`
-  const big = await sharp(src).resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 84, effort: 6, smartSubsample: true }).toFile(`${OUT}/${slug}/picture.webp`)
+  const file = `assets-src/${slug}/picture.png`
+  const { width, height } = await sharp(file).metadata()
+  const h = Math.min(height, Math.round(width / 2))
+  const w = Math.min(width, h * 2)
+  const src = await sharp(file).extract({ left: Math.round((width - w) / 2), top: 0, width: w, height: h }).png().toBuffer()
+  // (a flat screen shows what a lossy encoding does to text and soft gradients sooner than a photograph does)
+  const big = await sharp(src).resize({ width: 2400, withoutEnlargement: true }).webp({ quality: 88, effort: 6, smartSubsample: true }).toFile(`${OUT}/${slug}/picture.webp`)
   await sharp(src).resize({ width: 1200 }).webp({ quality: 80, effort: 6, smartSubsample: true }).toFile(`${OUT}/${slug}/picture-1200.webp`)
   await sharp(src).resize(PIXELS.w, PIXELS.h, { fit: 'cover' }).modulate({ saturation: 1.12 }).webp({ lossless: true }).toFile(`${OUT}/${slug}/picture-pixels.webp`)
   return {

@@ -14,10 +14,11 @@
   --dock: 92px;
   /* the space kept between the dock's ends and the edges of the page */
   --pad: clamp(14px, 1.65vw, 28px);
-  /* a project's picture: the whole width of the page from its top, and all of its height above the dock less a
-     peek at what follows. Its corners are square, as the page's are; a card's are rounded */
+  /* a project's picture: the whole width of the page from its top, as tall as its shape (2:1, a site's first
+     screen) or the height above the dock less a peek at what follows, whichever is less (so all of it shows
+     across, and on a wide screen its top). Its corners are square, as the page's are; a card's are rounded */
   --peek: clamp(44px, 7.5vh, 76px);
-  --hero-h: calc(100dvh - var(--dock) - var(--peek));
+  --hero-h: min(100vw / 2, 100dvh - var(--dock) - var(--peek));
   --hero-w: 100vw;
   --hero-round: 0px;
   --card-round: 20px;
@@ -316,7 +317,6 @@ html[data-cube-drag] * {
     /* on the home page the name and the line are over the icons */
     --dock-home: 150px;
     --pad: 10px;
-    --hero-h: min(100vw / 1.18, 62dvh);
     --card-round: 16px;
     --t-name: 19px;
     --btn: 44px;

@@ -1,24 +1,15 @@
 {
   "plumeform": {
-    "accent": "#1f534f",
+    "accent": "#ff4d23",
     "picture": {
       "src": "/projects/plumeform/picture.webp",
       "small": "/projects/plumeform/picture-1200.webp",
       "pixels": "/projects/plumeform/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "Plumeform's home page, results and a live chart standing in front of fluted green glass"
+      "h": 1200,
+      "alt": "Plumeform’s home page: “Build a survey worth answering.” on dark green fluted glass, above a short survey"
     },
     "frames": [
-      {
-        "src": "/projects/plumeform/live-desktop.webp",
-        "blur": "/projects/plumeform/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Plumeform homepage",
-        "tone": "light"
-      },
       {
         "src": "/projects/plumeform/gallery-2-modes.webp",
         "blur": "/projects/plumeform/gallery-2-modes-blur.webp",
@@ -91,25 +82,16 @@
     }
   },
   "lantern": {
-    "accent": "#9d743a",
+    "accent": "#faa88c",
     "picture": {
       "src": "/projects/lantern/picture.webp",
       "small": "/projects/lantern/picture-1200.webp",
       "pixels": "/projects/lantern/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "Five fluted glass lamps, the bars of the Lantern mark, glowing behind a feed it has read and the card that says why"
+      "h": 1200,
+      "alt": "Lantern’s home page: “Authenticity for an AI-powered internet.” in front of an orange glow"
     },
     "frames": [
-      {
-        "src": "/projects/lantern/live-desktop.webp",
-        "blur": "/projects/lantern/live-desktop-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "The Lantern homepage",
-        "tone": "dark"
-      },
       {
         "src": "/projects/lantern/extension.webp",
         "blur": "/projects/lantern/extension-blur.webp",
@@ -173,26 +155,17 @@
     }
   },
   "nautilus": {
-    "accent": "#1d2e43",
+    "accent": "#ff4d23",
     "picture": {
       "src": "/projects/nautilus/picture.webp",
       "small": "/projects/nautilus/picture-1200.webp",
       "pixels": "/projects/nautilus/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "Nautilus on three screens down the aisle of a warehouse stacked with blue and amber boxes"
+      "h": 1200,
+      "alt": "The Nautilus home page: “The complete solution for warehouse intelligence” over a dark warehouse aisle",
+      "focus": 0
     },
     "frames": [
-      {
-        "src": "/projects/nautilus/live-desktop.webp",
-        "blur": "/projects/nautilus/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Nautilus homepage",
-        "tone": "dark",
-        "focus": "left top"
-      },
       {
         "src": "/projects/nautilus/live-desktop-3.webp",
         "blur": "/projects/nautilus/live-desktop-3-blur.webp",
@@ -253,9 +226,9 @@
       "small": "/projects/nautilus-home/picture-1200.webp",
       "pixels": "/projects/nautilus-home/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "The panel on the wall of the great room, with the dining table and the garden beyond it",
-      "focus": 0.86
+      "h": 1200,
+      "alt": "The Nautilus site: “A private AI that runs your whole home”, above a landscape of grey facets",
+      "focus": 0
     },
     "frames": [
       {
@@ -265,15 +238,6 @@
         "h": 900,
         "device": "desktop",
         "alt": "The great room from the site’s film, rendered in Blender",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/nautilus-home/live-desktop.webp",
-        "blur": "/projects/nautilus-home/live-desktop-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "The Nautilus site",
         "tone": "dark"
       },
       {
@@ -339,9 +303,8 @@
       "small": "/projects/nimbus/picture-1200.webp",
       "pixels": "/projects/nimbus/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "Sites made with Nimbus rising out of a sea of dots at sunset",
-      "focus": 0.46
+      "h": 1200,
+      "alt": "Nimbus’s home page: a box to describe the site you want, over a wave of dots"
     },
     "frames": [
       {
@@ -351,15 +314,6 @@
         "h": 781,
         "device": "desktop",
         "alt": "A generated site in the live preview",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/nimbus/live-desktop.webp",
-        "blur": "/projects/nimbus/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Nimbus prompt screen",
         "tone": "dark"
       },
       {
@@ -404,9 +358,8 @@
       "small": "/projects/ljiljan/picture-1200.webp",
       "pixels": "/projects/ljiljan/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "A golden lily under the stars, between Ljiljan on a phone and on the web",
-      "focus": 0.42
+      "h": 1200,
+      "alt": "Ljiljan’s first screen: “Za koga učiš?” (who are you learning for?), and the reasons to choose from"
     },
     "frames": [
       {
@@ -417,15 +370,6 @@
         "device": "desktop",
         "alt": "Ljiljan: learn the language your family speaks",
         "tone": "dark"
-      },
-      {
-        "src": "/projects/ljiljan/live-desktop.webp",
-        "blur": "/projects/ljiljan/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Choosing why you are learning",
-        "tone": "light"
       },
       {
         "src": "/projects/ljiljan/live-mobile.webp",
@@ -460,9 +404,8 @@
       "small": "/projects/xsbl/picture-1200.webp",
       "pixels": "/projects/xsbl/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "A beam of violet light scanning a site, with XSBL’s dashboard behind it",
-      "focus": 0.62
+      "h": 1200,
+      "alt": "XSBL’s home page: “No Bull. Make it xsbl.”, and a box for the address of a site to scan"
     },
     "frames": [
       {
@@ -474,15 +417,6 @@
         "alt": "From scan to pull request",
         "tone": "dark",
         "focus": "left top"
-      },
-      {
-        "src": "/projects/xsbl/live-desktop.webp",
-        "blur": "/projects/xsbl/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "XSBL homepage",
-        "tone": "dark"
       },
       {
         "src": "/projects/xsbl/xsbl3.webp",
@@ -525,9 +459,9 @@
       "src": "/projects/keyfall/picture.webp",
       "small": "/projects/keyfall/picture-1200.webp",
       "pixels": "/projects/keyfall/picture-pixels.webp",
-      "w": 2400,
-      "h": 1500,
-      "alt": "Notes falling as bars of light onto a piano, with Keyfall’s sheet music on an iPad"
+      "w": 2360,
+      "h": 1180,
+      "alt": "Keyfall’s first screen: “Play any song.” and a box for a YouTube link"
     },
     "frames": [
       {
@@ -549,15 +483,6 @@
         "tone": "light"
       },
       {
-        "src": "/projects/keyfall/app-library.webp",
-        "blur": "/projects/keyfall/app-library-blur.webp",
-        "w": 1680,
-        "h": 1167,
-        "device": "desktop",
-        "alt": "The library: paste a YouTube link or add a recording",
-        "tone": "dark"
-      },
-      {
         "src": "/projects/keyfall/app-settings.webp",
         "blur": "/projects/keyfall/app-settings-blur.webp",
         "w": 1680,
@@ -575,25 +500,16 @@
     }
   },
   "halo": {
-    "accent": "#b58e2c",
+    "accent": "#b48e2e",
     "picture": {
       "src": "/projects/halo/picture.webp",
       "small": "/projects/halo/picture-1200.webp",
       "pixels": "/projects/halo/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "A golden bust with neon type orbiting its head"
+      "h": 1200,
+      "alt": "Halo’s home page: a golden bust with a ring of neon light round its head, on black"
     },
     "frames": [
-      {
-        "src": "/projects/halo/live-desktop-2.webp",
-        "blur": "/projects/halo/live-desktop-2-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Neon type orbiting a golden bust",
-        "tone": "dark"
-      },
       {
         "src": "/projects/halo/halo3.webp",
         "blur": "/projects/halo/halo3-blur.webp",
@@ -621,26 +537,17 @@
     }
   },
   "afs": {
-    "accent": "#253d5e",
+    "accent": "#93173c",
     "picture": {
       "src": "/projects/afs/picture.webp",
       "small": "/projects/afs/picture-1200.webp",
       "pixels": "/projects/afs/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "American Flooring Services on two screens and a phone, standing on herringbone oak"
+      "h": 1200,
+      "alt": "The American Flooring Services home page, over a lobby with wood-clad columns",
+      "focus": 0
     },
     "frames": [
-      {
-        "src": "/projects/afs/live-desktop.webp",
-        "blur": "/projects/afs/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "American Flooring Services homepage",
-        "tone": "dark",
-        "focus": "left top"
-      },
       {
         "src": "/projects/afs/afs-3.webp",
         "blur": "/projects/afs/afs-3-blur.webp",
@@ -686,27 +593,17 @@
     }
   },
   "dashboard": {
-    "accent": "#ff4d23",
+    "accent": "#67a8f9",
     "picture": {
       "src": "/projects/dashboard/picture.webp",
       "small": "/projects/dashboard/picture-1200.webp",
       "pixels": "/projects/dashboard/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "The dashboard on a tablet on a plaster wall, in the morning sun",
-      "focus": 0.57
+      "h": 1200,
+      "alt": "The dashboard’s clock, 9:41 on Thursday, with the day’s events over a photo of the Swiss Alps",
+      "focus": 0
     },
     "frames": [
-      {
-        "src": "/projects/dashboard/time.webp",
-        "blur": "/projects/dashboard/time-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "The clock over a photo slideshow, with the next events",
-        "tone": "light",
-        "focus": "left center"
-      },
       {
         "src": "/projects/dashboard/weather.webp",
         "blur": "/projects/dashboard/weather-blur.webp",
@@ -746,27 +643,17 @@
     ]
   },
   "earnings": {
-    "accent": "#124eb8",
+    "accent": "#1450bb",
     "picture": {
       "src": "/projects/earnings/picture.webp",
       "small": "/projects/earnings/picture-1200.webp",
       "pixels": "/projects/earnings/picture-pixels.webp",
-      "w": 2400,
-      "h": 1500,
-      "alt": "A year of earnings as green blocks, in front of the extension’s calendar and popup",
-      "focus": 0.74
+      "w": 1280,
+      "h": 640,
+      "alt": "Earnings Tracker for Prolific: “Your earnings, right on Prolific”, above its panel",
+      "focus": 0.1
     },
     "frames": [
-      {
-        "src": "/projects/earnings/screenshot-1-panel.webp",
-        "blur": "/projects/earnings/screenshot-1-panel-blur.webp",
-        "w": 1280,
-        "h": 800,
-        "device": "desktop",
-        "alt": "The earnings panel, on top of Prolific",
-        "tone": "light",
-        "focus": "left top"
-      },
       {
         "src": "/projects/earnings/screenshot-2-studies.webp",
         "blur": "/projects/earnings/screenshot-2-studies-blur.webp",
@@ -806,25 +693,16 @@
     ]
   },
   "pinnacle": {
-    "accent": "#131c43",
+    "accent": "#ff4d23",
     "picture": {
       "src": "/projects/pinnacle/picture.webp",
       "small": "/projects/pinnacle/picture-1200.webp",
       "pixels": "/projects/pinnacle/picture-pixels.webp",
       "w": 2400,
-      "h": 1500,
-      "alt": "Pinnacle’s website between plaster columns on navy"
+      "h": 1200,
+      "alt": "Pinnacle’s home page: “Building Financial Clarity for Your Future” on navy"
     },
     "frames": [
-      {
-        "src": "/projects/pinnacle/live-desktop.webp",
-        "blur": "/projects/pinnacle/live-desktop-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Pinnacle Tax & Accounting homepage",
-        "tone": "dark"
-      },
       {
         "src": "/projects/pinnacle/live-desktop-2.webp",
         "blur": "/projects/pinnacle/live-desktop-2-blur.webp",

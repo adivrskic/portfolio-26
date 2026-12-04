@@ -248,13 +248,19 @@ function seoFiles(): Plugin {
       )
       await write(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /_pages/\n\nSitemap: ${SITE_URL}/sitemap.xml\n`)
 
-      // a 1200×630 card per project from its picture (sharp is only needed here, at build time)
+      // a 1200×630 card per project from its picture (sharp is only needed here, at build time), cut as the
+      // page cuts it: its top kept, and across, the part its focus gives
       const { default: sharp } = await import('sharp')
       await mkdir(join(dist, 'og'), { recursive: true })
       for (const p of PROJECTS) {
         if (!p.picture.src) continue
-        await sharp(join(dist, p.picture.src))
-          .resize(1200, 630, { fit: 'cover' })
+        const file = join(dist, p.picture.src)
+        const { width = 1200, height = 630 } = await sharp(file).metadata()
+        const w = Math.min(width, Math.round((height * 1200) / 630))
+        const h = Math.min(height, Math.round((w * 630) / 1200))
+        await sharp(file)
+          .extract({ left: Math.round((width - w) * (p.picture.focus ?? 0.5)), top: 0, width: w, height: h })
+          .resize(1200, 630)
           .jpeg({ quality: 82, mozjpeg: true })
           .toFile(join(dist, 'og', `${p.slug}.jpg`))
       }

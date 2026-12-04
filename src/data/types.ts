@@ -17,12 +17,13 @@ export type Media = {
 
 export type Tone = 'light' | 'dark'
 
-/** a project's main image, 16:10: as pixels it is the home page's background, and sharp it heads its page */
+/** a project's main image, 2:1 (its first screen): as pixels it is the home page's background, and sharp it heads
+ *  its page */
 export type Picture = {
   src: string
   /** 1200px wide, for small screens */
   small: string
-  /** 48 by 30, to be shown pixelated */
+  /** 48 by 24, to be shown pixelated */
   pixels: string
   w: number
   h: number

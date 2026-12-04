@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "shots": "node scripts/capture-screenshots.mjs",
     "scrolls": "node scripts/capture-scrolls.mjs",
+    "pictures": "node scripts/capture-pictures.mjs",
     "images": "node scripts/process-images.mjs"
   },
   "dependencies": {

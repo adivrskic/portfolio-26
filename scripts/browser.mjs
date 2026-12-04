@@ -7,19 +7,23 @@ import { homedir } from 'node:os'
 import { join } from 'node:path'
 
 // `scroll` sizes a site's full-length capture (what its page scrolls through), where the usual 1440x900 doesn't
-// suit it: wider for a site that centres its content, taller for one that is a single screen (false: none)
+// suit it: wider for a site that centres its content, taller for one that is a single screen (false: none).
+// `picture` is how its first screen is caught as the project's picture (capture-pictures.mjs): `decline`, the
+// words on the button that says no to its cookie note; `dark`, its dark look (as a visitor's system asks for it)
+// and `press`, the button that turns it on where the site has its own; `headline`, the words a headline that turns
+// through words should end on; `wait`, ms for its intro (a WebGL scene's first frames)
 export const TARGETS = [
-  { slug: 'plumeform', url: 'https://plumeform.com' },
-  { slug: 'lantern', url: 'https://lantern-ai.app', stitch: true },
+  { slug: 'plumeform', url: 'https://plumeform.com', picture: { decline: 'No thanks' } },
+  { slug: 'lantern', url: 'https://lantern-ai.app', stitch: true, picture: { dark: true } },
   // scroll-driven sections only draw as a visitor scrolls: its full-length capture is stitched from screens
-  { slug: 'nautilus', url: 'https://nautilusinventory.com', sections: 4, stitch: true },
+  { slug: 'nautilus', url: 'https://nautilusinventory.com', sections: 4, stitch: true, picture: { decline: 'Essential only' } },
   // (its film is pinned while it plays, so there is nothing to scroll through: its page has the film's frames)
-  { slug: 'nautilus-home', url: 'https://nautilus-home.netlify.app', scroll: false },
-  { slug: 'nimbus', url: 'https://nimbuswebsites.com', scroll: { width: 1920, height: 1200 } },
-  { slug: 'xsbl', url: 'https://xsbl.io' },
+  { slug: 'nautilus-home', url: 'https://nautilus-home.netlify.app', scroll: false, picture: { headline: 'your whole home', wait: 9000 } },
+  { slug: 'nimbus', url: 'https://nimbuswebsites.com', scroll: { width: 1920, height: 1200 }, picture: { press: 'Switch to dark mode' } },
+  { slug: 'xsbl', url: 'https://xsbl.io', picture: { dark: true } },
   { slug: 'afs', url: 'https://americanflooringservices.com' },
   { slug: 'ljiljan', url: 'https://ljiljan.netlify.app', scroll: { width: 1440, height: 1400 } },
-  { slug: 'halo', url: 'https://halo-effect.netlify.app', scroll: { width: 1440, height: 1258 } },
+  { slug: 'halo', url: 'https://halo-effect.netlify.app', scroll: { width: 1440, height: 1258 }, picture: { wait: 10000 } },
   { slug: 'pinnacle', url: 'https://pinnacleacctga.com', sections: 4, scroll: { width: 1920, height: 1200 } },
 ]
 
@@ -37,8 +41,9 @@ const CANDIDATES = [
  * Starts a headless Chromium and connects over DevTools. (On Windows the Edge launcher can detach from
  * the real browser process, which breaks puppeteer.launch's stdio handshake, so we launch it ourselves.)
  * A short, throwaway profile path: deep temp folders can exceed Windows' MAX_PATH inside the profile.
+ * `gpu` draws WebGL on the graphics card (as a visitor's browser does) instead of in software.
  */
-export async function openBrowser({ port, profile }) {
+export async function openBrowser({ port, profile, gpu = false }) {
   const executablePath = CANDIDATES.find((p) => existsSync(p))
   if (!executablePath) throw new Error('No Chromium-based browser found. Set BROWSER_PATH.')
   const userDataDir = join(homedir(), profile)
@@ -50,7 +55,9 @@ export async function openBrowser({ port, profile }) {
       `--user-data-dir=${userDataDir}`,
       '--hide-scrollbars',
       '--force-color-profile=srgb',
-      '--enable-unsafe-swiftshader',
+      ...(gpu
+        ? ['--enable-gpu', '--ignore-gpu-blocklist', ...(process.platform === 'win32' ? ['--use-angle=d3d11'] : [])]
+        : ['--enable-unsafe-swiftshader']),
       '--mute-audio',
       '--no-first-run',
       '--no-default-browser-check',
