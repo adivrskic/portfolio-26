@@ -1,30 +1,34 @@
-/* A project's page: its picture across the top, what it is, how it was built and what it looks like, and the
-   next project as pixels. It scrolls on its own above the dock, its lower edge dissolving over it. */
+/* A project's page: its picture across the whole width of the top, then one column down the middle of the page
+   (what it is, how it was built and what it looks like: the words in a narrow measure, the pictures wider, one
+   under another) and the next project as pixels. It scrolls on its own above the dock, its lower edge dissolving
+   over it. */
 
 .detail {
   position: fixed;
   inset: 0 0 var(--dock);
   z-index: 2;
-  padding: var(--pad) 0 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in srgb, var(--ink) 18%, transparent) transparent;
-  scrollbar-gutter: stable both-edges;
+  /* no scrollbar, so the picture reaches both edges of the page (the wheel, a swipe and the keys scroll it, and
+     the words peeking above the dock show there is more) */
+  scrollbar-width: none;
   outline: none;
   --fade-b: 64px;
+  /* style-ok: the black is a mask's, which nobody sees */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-b)), transparent);
-  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-b)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade-b)), transparent); /* style-ok: the same mask */
+}
+
+.detail::-webkit-scrollbar {
+  display: none;
 }
 
 /* ---------- the picture ---------- */
 
 .hero {
   position: relative;
-  width: min(var(--hero-w), 100% - 2 * var(--pad));
+  width: 100%;
   height: var(--hero-h);
-  margin: 0 auto;
-  border-radius: var(--hero-round);
   overflow: hidden;
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
@@ -35,33 +39,45 @@
   object-fit: cover;
 }
 
+/* ---------- the column under it ---------- */
+
 .detail-body {
-  width: min(1180px, 100% - 2 * clamp(20px, 5vw, 80px));
-  margin: 0 auto;
+  --side: clamp(20px, 5vw, 80px);
+  --wide: min(1080px, 100% - 2 * var(--side));
+  --read: min(640px, 100% - 2 * var(--side));
+  display: grid;
+  justify-items: center;
+  row-gap: clamp(64px, 10vh, 112px);
+  /* (close under the picture, so the peek above the dock shows the words starting) */
   padding: clamp(24px, 3.4vh, 34px) 0 clamp(60px, 10vh, 110px);
+}
+
+.detail-body > * {
+  width: var(--wide);
+}
+
+.detail-body > :is(.lead, .part) {
+  width: var(--read);
 }
 
 /* ---------- what it is ---------- */
 
 .lead {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
-  gap: clamp(28px, 5vw, 84px);
-  align-items: start;
+  gap: 28px;
 }
 
 .lead-summary {
-  font-size: clamp(22px, 2.15vw, 33px);
+  font-size: clamp(22px, 1.95vw, 30px);
   font-weight: var(--w-large);
-  line-height: 1.24;
+  line-height: 1.26;
   letter-spacing: -0.018em;
   text-wrap: pretty;
 }
 
 .lead-side {
   display: grid;
-  gap: 22px;
-  padding-top: 6px;
+  gap: 18px;
   font-size: 14px;
   line-height: 1.5;
 }
@@ -105,13 +121,11 @@
   text-decoration-color: var(--ink);
 }
 
-/* ---------- how it was built ---------- */
+/* ---------- how it was built: each part's name, and its text under it ---------- */
 
 .part {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
-  gap: clamp(16px, 5vw, 84px);
-  margin-top: clamp(44px, 8vh, 88px);
+  gap: 12px;
 }
 
 .part-label {
@@ -121,33 +135,22 @@
 }
 
 .part-body {
-  max-width: 62ch;
   font-size: clamp(16px, 1.16vw, 18px);
-  line-height: 1.52;
+  line-height: 1.6;
   color: var(--ink-2);
   text-wrap: pretty;
 }
 
-/* ---------- what it looks like ---------- */
+/* ---------- what it looks like: one picture under another ---------- */
 
 .shots {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(28px, 4.4vh, 44px) var(--pad);
-  margin-top: clamp(52px, 9vh, 100px);
+  gap: clamp(44px, 7vh, 72px);
 }
 
 .shot {
   margin: 0;
   container-type: inline-size;
-}
-
-.shot--wide {
-  grid-column: 1 / -1;
-}
-
-.detail-body > .shot--wide {
-  margin-top: clamp(52px, 9vh, 100px);
 }
 
 .caption {
@@ -162,15 +165,11 @@
 .frame {
   position: relative;
   width: 100%;
-  aspect-ratio: 1.32;
+  aspect-ratio: 1.7;
   border-radius: 18px;
   overflow: hidden;
   isolation: isolate;
   background: color-mix(in srgb, var(--ink) 5%, transparent);
-}
-
-.shot--wide .frame {
-  aspect-ratio: 1.9;
 }
 
 .frame-blur {
@@ -206,13 +205,10 @@
   overflow: hidden;
 }
 
-/* (whichever of its sides would meet the frame first) */
-.frame--desktop .frame-shot {
-  width: min(86%, 78cqw * var(--ratio, 1.6) / 1.32);
-}
-
-.shot--wide .frame--desktop .frame-shot {
-  width: min(86%, 80cqw * var(--ratio, 1.6) / 1.9);
+/* (whichever of its sides would meet the frame first; a piece of art is set in the same way, whole) */
+.frame--desktop .frame-shot,
+.frame--art .frame-shot {
+  width: min(86%, 80cqw * var(--ratio, 1.6) / 1.7);
 }
 
 .frame-shot img {
@@ -226,14 +222,6 @@
   height: 84%;
   aspect-ratio: 390 / 844;
   border-radius: clamp(14px, 3.6cqw, 26px);
-}
-
-.frame--art .frame-shot {
-  inset: 0;
-  translate: none;
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
 }
 
 /* ---------- the live site, scrolling ----------
@@ -299,10 +287,6 @@
 
 /* ---------- the next project, as pixels ---------- */
 
-.next {
-  margin-top: clamp(64px, 12vh, 130px);
-}
-
 .next-link {
   display: grid;
   gap: 16px;
@@ -310,7 +294,7 @@
 
 .next-pixels {
   aspect-ratio: 2.5;
-  border-radius: var(--hero-round);
+  border-radius: var(--card-round);
   overflow: hidden;
 }
 
@@ -347,22 +331,15 @@ html:not([data-no-webgl]) .next-pixels img {
 @media (max-width: 859px) {
   .detail {
     bottom: calc(var(--dock) + var(--safe-bottom));
-    padding-top: max(var(--pad), env(safe-area-inset-top));
-    scrollbar-width: none;
-    scrollbar-gutter: auto;
-  }
-
-  .detail::-webkit-scrollbar {
-    display: none;
   }
 
   .detail-body {
-    width: calc(100% - 40px);
-    padding: 24px 0 56px;
+    --side: 20px;
+    row-gap: 48px;
+    padding: 28px 0 56px;
   }
 
   .lead {
-    grid-template-columns: minmax(0, 1fr);
     gap: 20px;
   }
 
@@ -370,32 +347,21 @@ html:not([data-no-webgl]) .next-pixels img {
     font-size: 21px;
   }
 
-  .part {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
-    margin-top: 40px;
-  }
-
   .shots {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 28px;
-    margin-top: 48px;
+    gap: 32px;
   }
 
-  .shot--wide .frame {
+  .frame {
     aspect-ratio: 1.32;
   }
 
-  .shot--wide .frame--desktop .frame-shot {
+  .frame--desktop .frame-shot,
+  .frame--art .frame-shot {
     width: min(86%, 78cqw * var(--ratio, 1.6) / 1.32);
   }
 
   .frame--mobile {
     aspect-ratio: 0.98;
-  }
-
-  .detail-body > .shot--wide {
-    margin-top: 48px;
   }
 
   .site {

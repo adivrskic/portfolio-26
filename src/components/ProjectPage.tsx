@@ -13,15 +13,16 @@ const EASE_OUT = [0.16, 1, 0.3, 1] as const
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 44 },
-  show: (i: number = 0) => ({ opacity: 1, y: 0, transition: { duration: 1, ease: EASE_OUT, delay: Math.min(i, 3) * 0.07 } }),
+  show: { opacity: 1, y: 0, transition: { duration: 1, ease: EASE_OUT } },
 }
 
 const inView = { initial: 'hidden', whileInView: 'show', viewport: { once: true, margin: '0px 0px -6% 0px' } } as const
 
 /**
- * A project: its picture, whole and sharp, across the top of the page (the pixels of the home page resolve
- * into it, see Morph), then what it is, how it was built and what it looks like, and the next project, as
- * pixels again. The page scrolls on its own, above the dock.
+ * A project: its picture, whole and sharp, across the whole width of the top of the page (the pixels of the
+ * home page resolve into it, see Morph), then one column down the middle: what it is, how it was built and what
+ * it looks like, one under another, and the next project, as pixels again. The page scrolls on its own, above
+ * the dock.
  */
 export function ProjectPage({ project, next }: { project: Project; next: Project }) {
   const navigate = useNavigate()
@@ -102,7 +103,7 @@ export function ProjectPage({ project, next }: { project: Project; next: Project
         {first && <Part section={first} />}
 
         {project.scroll && (
-          <motion.figure className="shot shot--wide" variants={rise} {...inView}>
+          <motion.figure className="shot" variants={rise} {...inView}>
             <SiteScroll scroll={project.scroll} />
             <figcaption className="caption">{project.title}, from top to bottom</figcaption>
           </motion.figure>
@@ -113,8 +114,8 @@ export function ProjectPage({ project, next }: { project: Project; next: Project
         ))}
 
         <div className="shots">
-          {project.media.map((m, i) => (
-            <Shot key={m.src} media={m} index={i} wide={i === 0 && project.media.length % 2 === 1} />
+          {project.media.map((m) => (
+            <Shot key={m.src} media={m} />
           ))}
         </div>
 
@@ -158,7 +159,7 @@ function Hero({ project, flown }: { project: Project; flown: boolean }) {
   )
 }
 
-/** a part of the case study: what it covers on the left, the text on the right */
+/** a part of the case study: what it covers, and its text under it */
 function Part({ section: s }: { section: Project['sections'][number] }) {
   return (
     <motion.section className="part" variants={rise} {...inView}>
@@ -169,10 +170,10 @@ function Part({ section: s }: { section: Project['sections'][number] }) {
 }
 
 /** a picture in its frame, its caption under it */
-function Shot({ media: m, index, wide }: { media: Media; index: number; wide: boolean }) {
+function Shot({ media: m }: { media: Media }) {
   const ratio = m.w && m.h ? m.w / m.h : 16 / 10
   return (
-    <motion.figure className={wide ? 'shot shot--wide' : 'shot'} variants={rise} custom={index % 2} {...inView}>
+    <motion.figure className="shot" variants={rise} {...inView}>
       <div className={`frame frame--${m.device}`} style={{ '--ratio': ratio } as CSSProperties}>
         <img className="frame-blur" src={m.blur} alt="" aria-hidden="true" loading="lazy" />
         <div className="frame-frost" />

@@ -597,7 +597,7 @@ export function PixelField() {
     let rect = slot ? slot.rect : bus.field
     if (disc > 0.001 && !slot) {
       // (the same grid, so its blocks stay square: the round is cut out of the middle of it)
-      const d = cube.size * (W < BREAKPOINT ? 2.1 : 2.7)
+      const d = cube.base * (W < BREAKPOINT ? 2.1 : 2.7)
       const w = cols >= rows ? (d * cols) / rows : d
       const h = cols >= rows ? d : (d * rows) / cols
       rect = mixRect(rect, { x: cube.x - w / 2, y: cube.y - h / 2, w, h }, disc)
@@ -668,7 +668,7 @@ export function PixelField() {
     // in. (Not on a card; giving way as a project opens, and once the field has mostly drawn in to a panel's
     // round, which has an edge of its own)
     const field = bus.field
-    const upDown = Math.max(1, Math.min(cfg.spread * cube.size, field.h / 2) * mix(0.25, 1, grown))
+    const upDown = Math.max(1, Math.min(cfg.spread * cube.base, field.h / 2) * mix(0.25, 1, grown))
     const across = Math.min(upDown * mix(1, Math.max(0.2, cfg.spreadWide), smooth(1, 1.6, field.w / Math.max(1, field.h))), field.w / 2)
     const gather = card ? 0 : (1 - full) * (1 - smooth(0.5, 1, disc))
 
@@ -734,7 +734,8 @@ export function PixelField() {
     uu.uLens.value.set(s.lens.x, s.lens.y, lens)
     uu.uLensSoft.value = Math.min(0.98, Math.max(0.02, soft))
     uu.uPush.value = cfg.push * Math.min(1, s.lens.r / Math.max(1, cfg.lens)) * (1 - smooth(0, 0.5, open))
-    uu.uCube.value.set(cube.x, cube.y, cube.size)
+    // (its size without the dive back into the page on a move: the field keeps its place)
+    uu.uCube.value.set(cube.x, cube.y, cube.base)
     uu.uClear.value.set(cfg.clear, Math.max(0.01, cfg.clearSoft), mix(cfg.clearSize, 1, smooth(0, 0.25, open)))
     uu.uGap.value = Math.min(0.9, Math.max(0, cfg.gap))
     uu.uEnds.value = Math.max(0.5, cfg.ends)

@@ -12,14 +12,15 @@
   --cube-dock: 58px;
   /* the bar along the bottom */
   --dock: 92px;
-  /* the space kept between a project's picture and the edges of the page */
+  /* the space kept between the dock's ends and the edges of the page */
   --pad: clamp(14px, 1.65vw, 28px);
-  /* a project's picture: the whole of the page above the dock, less a peek at what follows, and never wider
-     than it is meant to be seen */
+  /* a project's picture: the whole width of the page from its top, and all of its height above the dock less a
+     peek at what follows. Its corners are square, as the page's are; a card's are rounded */
   --peek: clamp(44px, 7.5vh, 76px);
-  --hero-h: calc(100dvh - var(--dock) - var(--pad) - var(--peek));
-  --hero-w: min(100vw - 2 * var(--pad), var(--hero-h) * 1.96);
-  --hero-round: 20px;
+  --hero-h: calc(100dvh - var(--dock) - var(--peek));
+  --hero-w: 100vw;
+  --hero-round: 0px;
+  --card-round: 20px;
   --safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -71,11 +72,10 @@ html[data-cube-drag] * {
 }
 
 .hero-probe {
-  left: 50%;
-  top: var(--pad);
+  left: 0;
+  top: 0;
   width: var(--hero-w);
   height: var(--hero-h);
-  translate: -50% 0;
 }
 
 /* the cube's chat for the keyboard: out of sight until it has focus, then a quiet label on the cube */
@@ -316,9 +316,8 @@ html[data-cube-drag] * {
     /* on the home page the name and the line are over the icons */
     --dock-home: 150px;
     --pad: 10px;
-    --hero-w: calc(100vw - 2 * var(--pad));
-    --hero-h: min(var(--hero-w) / 1.18, 62dvh);
-    --hero-round: 16px;
+    --hero-h: min(100vw / 1.18, 62dvh);
+    --card-round: 16px;
     --t-name: 19px;
     --btn: 44px;
     --header-h: calc(max(16px, env(safe-area-inset-top)) + var(--cube-panel) * 1.62);

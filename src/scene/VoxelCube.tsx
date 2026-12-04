@@ -503,6 +503,7 @@ export function VoxelCube() {
       letGo(s)
       // flung: it keeps spinning that way, settling back to its slow spin
       s.spinDir = Math.sign(s.yawVel) || s.spinDir
+      bus.spinDir = s.spinDir
       // a click (not a spin, and not a touch the browser took over to scroll the page, which cancels it):
       // a slice turns, and the cube's chat opens (or closes)
       if (e.type === 'pointerup' && s.dragMoved < 4) {
@@ -668,8 +669,8 @@ export function VoxelCube() {
 
     // ---- orientation. The cube is heavy: once the page has come in round it, it picks up a slow spin
     // on its own momentum (a drag or a fling adds to it and settles back the same way), coming to a stop
-    // while its blocks turn on their own; a slow sway around the resting pose; and a gentle, unhurried
-    // lean towards the pointer
+    // while its blocks turn on their own; a slow sway around the resting pose; a gentle, unhurried lean
+    // towards the pointer; and the turn round it takes on a move from one spot to the next (see CameraRig)
     const settle = Math.max(0.1, cfg.momentum)
     const idleSpeed = reduced ? 0 : cfg.spin
     if (!s.landed && ready) s.landed = true
@@ -696,7 +697,7 @@ export function VoxelCube() {
     const leaning = cfg.lean
     g.rotation.set(
       cfg.pitch + Math.sin(t * swayRate * 0.76 + 1.2) * 0.05 * sway + s.tiltY * 0.16 * leaning,
-      cfg.yaw + Math.sin(t * swayRate) * 0.3 * sway + s.yawDrag + s.tiltX * 0.3 * leaning,
+      cfg.yaw + Math.sin(t * swayRate) * 0.3 * sway + s.yawDrag + s.tiltX * 0.3 * leaning + bus.view.spin,
       0,
       'XYZ',
     )

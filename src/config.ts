@@ -80,6 +80,13 @@ export const config = {
     partKick: 5,
 
     // ---- motion
+    /** its move from one spot to the next (from the middle of the page to a panel's side, or down into a
+     *  project's dock): how long it takes, seconds, speeding up and slowing down evenly; how far back into the
+     *  page it goes on the way (halfway it is this share smaller than the smaller of where it is and where it
+     *  goes); and how many turns it spins as it goes */
+    travel: 1.6,
+    travelDepth: 0.42,
+    travelSpin: 1,
     /** how far a hovered block (and its neighbours) lifts out */
     hoverPop: 0.31,
     /** turn one slice a full turn per project scrolled in the gallery */

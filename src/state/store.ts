@@ -68,8 +68,12 @@ export const useUI = create<UIState>((set) => ({
 export const bus = {
   /** where the cube should sit, in CSS px (viewport space), measured from [data-cube-anchor] */
   cube: { x: 0, y: 0, size: 0, ready: false },
-  /** where the cube is drawn right now: eases towards `cube`, so effects can follow it in flight */
-  view: { x: 0, y: 0, size: 0, ready: false },
+  /** where the cube is drawn right now: eases towards `cube`, so effects can follow it in flight. `size` is as
+   *  drawn, smaller while a move takes it back into the page; `base` is without that dive (for the room the
+   *  field keeps round it); `spin` is the turn its moves have given it, radians (see CameraRig) */
+  view: { x: 0, y: 0, size: 0, base: 0, spin: 0, ready: false },
+  /** which way the cube spins (a fling turns it round), so a move spins it the same way */
+  spinDir: 1,
   /** where the field's picture sits on the home page (measured from .field-probe) */
   field: { x: 0, y: 0, w: 0, h: 0 } as Rect,
   /** the gallery's continuous position (virtual index); NaN when no gallery is driving the cube */
