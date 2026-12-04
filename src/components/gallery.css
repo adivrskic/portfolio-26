@@ -28,6 +28,10 @@ html[data-no-webgl] .gallery-still {
   height: calc(100% - var(--dock));
   object-fit: cover;
   image-rendering: pixelated;
+  /* gathered round the middle, where the cube would be, and fading out towards the edges, as the field does.
+     style-ok: the black is a mask's, which nobody sees */
+  -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent);
+  mask-image: radial-gradient(closest-side, #000 40%, transparent); /* style-ok: the same mask */
 }
 
 /* a hairline at the right end of the dock, with a mark gliding along it. The line is a pixel thin; what takes

@@ -125,7 +125,8 @@ export const config = {
     show: 'always' as 'home' | 'always',
 
     // ---- the blocks
-    /** how big one is, px, on a wide screen and on a phone (16: about 4,500 of them on a 1440 by 900 screen) */
+    /** how big one is, px, on a wide screen and on a phone (16: a grid of about 4,500 on a 1440 by 900 screen,
+     *  about 1,400 of them showing round the cube) */
     size: 16,
     phoneSize: 11,
     /** the gap round it (a share of its size), and its corners (a share of half its size) */
@@ -142,7 +143,8 @@ export const config = {
     whitesDark: 0.82,
 
     // ---- the field's shape
-    /** how tall the columns stand on average (1: the whole height of the field) */
+    /** how tall the columns stand on average (1: the whole height of the field), which is how far a panel's
+     *  round reaches (on the home page the field's edge is the round it gathers into round the cube: spread) */
     reach: 0.72,
     /** how much shorter the columns at the sides are */
     taper: 0.12,
@@ -155,6 +157,17 @@ export const config = {
     clear: 0.4,
     clearSoft: 0.5,
     clearSize: 0.12,
+    /** on the home page the field gathers round the cube, thinning out the further it is from it: how far it
+     *  reaches from the cube's middle (times the cube's size, and never past the field's edges), how
+     *  much further across than up and down on a wide screen (1: as far), and from where (a share of the way
+     *  out) its blocks start to grow fewer, smaller and fainter */
+    spread: 2.1,
+    spreadWide: 1.4,
+    thinFrom: 0.4,
+    /** how small the blocks are at the edge (a share of their size), and how soon they fade (1: evenly all the
+     *  way out; more: sooner) */
+    thinSize: 0.45,
+    thinFade: 1.4,
 
     // ---- motion
     /** overall tempo */

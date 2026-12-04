@@ -10,10 +10,13 @@ import { BREAKPOINT } from './Backdrop'
 import { fullPicture, smallPictures, THUMB } from './pictures'
 
 /**
- * The field behind the cube: the picture of the project in focus, as a wall of small blocks. Each column of
- * blocks is a bar of an equalizer, its ends jumping up and falling back like a meter (beats ripple along
- * them), and rides up and down in slow waves; the blocks swell, drift, and keep clear of the cube. Scrolling
- * the gallery rolls the columns, out of step, on to the next project's picture.
+ * The field behind the cube: the picture of the project in focus, as small blocks. On the home page they
+ * gather round the cube, thick round it and fewer, smaller and fainter further out, until there are none; on
+ * About, Contact and the chat they draw in to a small round beside the text. Each column of blocks rides up
+ * and down in slow waves and is a bar of an equalizer (beats ripple along them), its ends jumping up and
+ * falling back like a meter where they show: at the edge of a panel's round, and on a next-project card. The
+ * blocks swell, drift, and keep clear of the cube. Scrolling the gallery rolls the columns, out of step, on to
+ * the next project's picture.
  *
  * Every block is a window on to its own small part of the picture, shown as one flat colour. Where the field
  * is sharp (a round under the pointer, and everywhere once a project is opened) the block settles into its
@@ -78,6 +81,8 @@ const vertexShader = /* glsl */ `
   uniform float uFocus[${COUNT}];
   uniform vec4 uFlow;
   uniform float uFlowHalo;
+  uniform vec4 uSpread;
+  uniform vec4 uThin;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -87,6 +92,7 @@ const vertexShader = /* glsl */ `
   varying float vSharp;
   varying float vLayer;
   varying float vLift;
+  varying float vFade;
 
   const float COUNT = ${COUNT.toFixed(1)};
 
@@ -122,6 +128,9 @@ const vertexShader = /* glsl */ `
     float across = abs(at.y - 0.5) * 2.0;
     float out_ = length((at - 0.5) * 2.0 * uRect.zw / min(uRect.z, uRect.w));
     float room = mix((level - across) * uGrid.y, (level - out_) * min(uGrid.x, uGrid.y), uDisc) * 0.5;
+    // (gathered round the cube on the home page, the field's edge is that round's, thinning out, rather than
+    // its columns' ends: see below)
+    room = mix(room, max(room, uEnds + 1.0), uThin.w);
     float in_ = clamp(room / uEnds, 0.0, 1.0);
     float there = clamp(room + 0.5, 0.0, 1.0) * step(aRand.x, 1.0 - uRagged * (1.0 - in_) * (1.0 - in_));
 
@@ -148,6 +157,19 @@ const vertexShader = /* glsl */ `
     float off = smoothstep(uClear.x, uClear.x + uClear.y, q);
     float size = there * mix(room < 0.0 ? mix(uEndSize, 0.62, uFlow.x) : uEndSize, 1.0, in_) * (1.0 - uBreathe * uMotion * wave * (0.6 + 0.4 * aRand.y)) * pop;
     size *= mix(uClear.z, 1.0, off);
+
+    // on the home page the field gathers round the cube: further out its blocks are fewer, smaller and
+    // fainter, until there are none (uSpread: the cube's middle, and how far the field reaches across and up
+    // and down; uThin: where it starts to thin, as a share of that, how small the blocks get at the edge, how
+    // soon they fade, and how much of this applies). Each block has its own place in the thinning, so they
+    // go one by one rather than all at once
+    float thin = 0.0;
+    if (uThin.w > 0.001) {
+      thin = smoothstep(uThin.x, 1.0, length((home - uSpread.xy) / max(uSpread.zw, vec2(1.0)))) * uThin.w;
+      float own = fract(sin(dot(aCell, vec2(12.9898, 78.233))) * 43758.5453);
+      size *= (1.0 - smoothstep(own - 0.06, own + 0.06, thin * 1.06)) * mix(1.0, uThin.y, thin);
+    }
+    vFade = pow(1.0 - thin, uThin.z);
     size = mix(size * (1.0 - uGap), 1.0, smoothstep(0.0, 0.5, sharp));
     // (past the end of a picture is nothing, until the next one)
     if (row > uGrid.y - 0.5) size = 0.0;
@@ -221,6 +243,7 @@ const fragmentShader = /* glsl */ `
   varying float vSharp;
   varying float vLayer;
   varying float vLift;
+  varying float vFade;
 
   float box(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -260,7 +283,7 @@ const fragmentShader = /* glsl */ `
       float inPage = step(uPage.x, vPage.y) * clamp((uPage.y - vPage.y) / max(uPage.z, 1.0), 0.0, 1.0);
       a *= mix(1.0, inPage, uPage.w);
     }
-    a *= uAlpha;
+    a *= uAlpha * vFade;
     if (a < 0.004) discard;
 
     vec3 col = vColor;
@@ -436,6 +459,8 @@ export function PixelField() {
           uCorner: { value: 0 },
           uFlow: { value: new THREE.Vector4() },
           uFlowHalo: { value: 6 },
+          uSpread: { value: new THREE.Vector4(0, 0, 1, 1) },
+          uThin: { value: new THREE.Vector4(0, 1, 1, 0) },
           uPage: { value: new THREE.Vector4() },
         },
       }),
@@ -637,6 +662,16 @@ export function PixelField() {
     const full = smooth(0, 0.42, open)
     // (resolving, the pixels settle)
     const loose = 1 - smooth(0, 0.35, open)
+
+    // ---- round the cube: on the home page the field gathers round it, thinning out further away, never past
+    // the field's edges, and further across where the field is wide. It grows out from the cube as it comes
+    // in. (Not on a card; giving way as a project opens, and once the field has mostly drawn in to a panel's
+    // round, which has an edge of its own)
+    const field = bus.field
+    const upDown = Math.max(1, Math.min(cfg.spread * cube.size, field.h / 2) * mix(0.25, 1, grown))
+    const across = Math.min(upDown * mix(1, Math.max(0.2, cfg.spreadWide), smooth(1, 1.6, field.w / Math.max(1, field.h))), field.w / 2)
+    const gather = card ? 0 : (1 - full) * (1 - smooth(0.5, 1, disc))
+
     const reach = card ? CARD.reach : cfg.reach
     const taper = card ? CARD.taper : cfg.taper
     for (let c = 0; c < gc; c++) {
@@ -719,6 +754,8 @@ export function PixelField() {
     uu.uRound.value = Math.min(1, Math.max(0, cfg.rounding))
     uu.uFlow.value.set(s.flow * disc, s.flowT, s.flowDir, Math.max(0.5, cfg.flowTravel))
     uu.uFlowHalo.value = Math.max(0.5, cfg.flowHalo)
+    uu.uSpread.value.set(cube.x, cube.y, across, upDown)
+    uu.uThin.value.set(Math.min(0.95, Math.max(0, cfg.thinFrom)), clamp01(cfg.thinSize), Math.max(0.1, cfg.thinFade), gather)
     // (a card keeps to its page; a flight off one lets go of it as it sets off)
     uu.uPage.value.set(s.page.top, s.page.bottom, s.page.fade, slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
     uu.uLight.value = cfg.light
