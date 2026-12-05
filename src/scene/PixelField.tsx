@@ -5,9 +5,10 @@ import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { bus, useUI, type Morph, type Rect } from '../state/store'
 import { useChat } from '../state/chat'
+import { SCENE_FADE_MS, sceneAt } from '../state/loading'
 import { isDark } from '../state/theme'
-import { BREAKPOINT } from './Backdrop'
-import { fullPicture, smallPictures, THUMB } from './pictures'
+import { blockSize, BREAKPOINT, clamp01, columnRide, FIELD_START, fieldGrid, fieldSpread, hash, mix, shedBand, shedRate, smooth } from '../data/field'
+import { fullPicture, smallPictures, smallPicturesNow, THUMB } from './pictures'
 
 /**
  * The field behind the cube: the picture of the project in focus, as small blocks. On the home page they
@@ -54,6 +55,7 @@ function cardSlot(slug: string, H: number) {
 const vertexShader = /* glsl */ `
   attribute vec2 aCell;
   attribute vec4 aRand;
+  attribute float aOwn;
   uniform vec2 uView;
   uniform vec4 uRect;
   uniform vec2 uGrid;
@@ -83,6 +85,8 @@ const vertexShader = /* glsl */ `
   uniform float uFlowHalo;
   uniform vec4 uSpread;
   uniform vec4 uThin;
+  uniform vec3 uShed;
+  uniform vec2 uShedBand;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -161,15 +165,25 @@ const vertexShader = /* glsl */ `
     // on the home page the field gathers round the cube: further out its blocks are fewer, smaller and
     // fainter, until there are none (uSpread: the cube's middle, and how far the field reaches across and up
     // and down; uThin: where it starts to thin, as a share of that, how small the blocks get at the edge, how
-    // soon they fade, and how much of this applies). Each block has its own place in the thinning, so they
-    // go one by one rather than all at once
+    // soon they fade, and how much of this applies). Each block has its own place in the thinning (aOwn), so
+    // they go one by one rather than all at once
     float thin = 0.0;
+    // Towards the edge they come loose as particles: each in turn drifts out from the cube, shrinking and fading
+    // as it goes until it is gone, then fades in again where it was. Their own fading stands in for some of the
+    // thinning's, so each sets off brighter and is seen to fade (uShed: how much, its clock's rate, and how far
+    // one drifts, in blocks; uShedBand: where in the thinning they start to come loose, and where all of them are)
+    float shed = 0.0;
+    float life = 0.0;
     if (uThin.w > 0.001) {
       thin = smoothstep(uThin.x, 1.0, length((home - uSpread.xy) / max(uSpread.zw, vec2(1.0)))) * uThin.w;
-      float own = fract(sin(dot(aCell, vec2(12.9898, 78.233))) * 43758.5453);
-      size *= (1.0 - smoothstep(own - 0.06, own + 0.06, thin * 1.06)) * mix(1.0, uThin.y, thin);
+      size *= (1.0 - smoothstep(aOwn - 0.06, aOwn + 0.06, thin * 1.06)) * mix(1.0, uThin.y, thin);
+      shed = smoothstep(uShedBand.x, uShedBand.y, thin) * uShed.x;
+      life = fract(uTime * uShed.y * (0.6 + 0.8 * aRand.z) + aRand.w);
     }
-    vFade = pow(1.0 - thin, uThin.z);
+    // (in quickly, then out slowly as it goes)
+    float alive = smoothstep(0.0, 0.15, life) * (1.0 - smoothstep(0.15, 1.0, life));
+    size *= mix(1.0, 0.4 + 0.6 * alive, shed);
+    vFade = pow(1.0 - thin, uThin.z * mix(1.0, 0.5, shed)) * mix(1.0, alive, shed * (1.0 - smoothstep(0.0, 0.5, sharp)));
     size = mix(size * (1.0 - uGap), 1.0, smoothstep(0.0, 0.5, sharp));
     // (past the end of a picture is nothing, until the next one)
     if (row > uGrid.y - 0.5) size = 0.0;
@@ -189,6 +203,14 @@ const vertexShader = /* glsl */ `
     float far = length(from);
     float ring = smoothstep(uLens.z * 2.1, uLens.z * 0.95, far) * smoothstep(uLens.z * 0.35, uLens.z * 0.95, far);
     move += (far > 0.5 ? from / far : vec2(0.0)) * ring * uPush;
+    // (come loose, it drifts out from the cube, each a little off straight out)
+    if (shed > 0.001) {
+      vec2 way = home - uSpread.xy;
+      way /= max(length(way), 1.0);
+      float turn = (aRand.y - 0.5) * 0.8;
+      way = vec2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
+      move += way * life * (1.5 - 0.5 * life) * uShed.z * shed * min(cell.x, cell.y) * smoothstep(0.0, 1.0, thin);
+    }
     vec2 p = home + move * calm + stream * min(cell.x, cell.y);
 
     // the quad: the block and a pixel round it for its soft edge (sharp, the tiles overlap by a hair instead,
@@ -305,20 +327,7 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-/** a stable random number per block */
-function hash(a: number, b: number, c: number) {
-  let h = Math.imul(a + 1, 374761393) ^ Math.imul(b + 1, 668265263) ^ Math.imul(c + 1, 1274126177)
-  h = Math.imul(h ^ (h >>> 13), 1103515245)
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296
-}
-
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const smooth = (a: number, b: number, x: number) => {
-  const t = clamp01((x - a) / (b - a))
-  return t * t * (3 - 2 * t)
-}
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const mixRect = (a: Rect, b: Rect, t: number): Rect => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) })
 const mod = (a: number, n: number) => ((a % n) + n) % n
 
@@ -342,17 +351,22 @@ export function PixelField() {
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   const cfg = config.pixels
 
-  const [pix, setPix] = useState<THREE.DataArrayTexture | null>(null)
+  // (usually in already, so the field is there from the scene's first frame)
+  const [pix, setPix] = useState<THREE.DataArrayTexture | null>(smallPicturesNow)
   useEffect(() => {
+    if (pix) return
     let on = true
     smallPictures().then((t) => on && setPix(t), () => {})
     return () => {
       on = false
     }
-  }, [])
+  }, [pix])
 
   // the grid: as many blocks as fit the field at their size, square (the field's place is CSS's: .field-probe)
-  const [frame, setFrame] = useState<Rect | null>(null)
+  const [frame, setFrame] = useState<Rect | null>(() => {
+    const el = document.querySelector('.field-probe')
+    return el ? rectOf(el) : null
+  })
   useEffect(() => {
     const measure = () => {
       const el = document.querySelector('.field-probe')
@@ -367,9 +381,7 @@ export function PixelField() {
     if (el) ro.observe(el)
     return () => ro.disconnect()
   }, [width, height])
-  const px = Math.max(4, width < BREAKPOINT ? cfg.phoneSize : cfg.size)
-  const cols = frame ? Math.min(220, Math.max(8, Math.round(frame.w / px))) : 8
-  const rows = frame ? Math.max(6, Math.round(frame.h / (frame.w / cols))) : 6
+  const { cols, rows } = frame ? fieldGrid(frame, width) : { cols: 8, rows: 6 }
 
   const geometry = useMemo(() => {
     const base = new THREE.PlaneGeometry(1, 1)
@@ -380,15 +392,18 @@ export function PixelField() {
     const n = cols * tall
     const cell = new Float32Array(n * 2)
     const rand = new Float32Array(n * 4)
+    const own = new Float32Array(n)
     let i = 0
     for (let c = 0; c < cols; c++)
       for (let r = 0; r < tall; r++, i++) {
         cell[i * 2] = c
         cell[i * 2 + 1] = r
         for (let k = 0; k < 4; k++) rand[i * 4 + k] = hash(c, r, k + 1)
+        own[i] = hash(c, r, 5)
       }
     g.setAttribute('aCell', new THREE.InstancedBufferAttribute(cell, 2))
     g.setAttribute('aRand', new THREE.InstancedBufferAttribute(rand, 4))
+    g.setAttribute('aOwn', new THREE.InstancedBufferAttribute(own, 1))
     g.instanceCount = n
     base.dispose()
     return g
@@ -462,6 +477,8 @@ export function PixelField() {
           uFlowHalo: { value: 6 },
           uSpread: { value: new THREE.Vector4(0, 0, 1, 1) },
           uThin: { value: new THREE.Vector4(0, 1, 1, 0) },
+          uShed: { value: new THREE.Vector3() },
+          uShedBand: { value: new THREE.Vector2(0, 1) },
           uPage: { value: new THREE.Vector4() },
         },
       }),
@@ -473,7 +490,7 @@ export function PixelField() {
   const sim = useRef({
     level: new Float32Array(0),
     delay: new Float32Array(0),
-    time: 11,
+    time: FIELD_START,
     /** how far it has grown in (0: not there), and drawn in round the cube (1) */
     vis: 0,
     disc: 0,
@@ -482,7 +499,10 @@ export function PixelField() {
     /** the round under the pointer */
     lens: { x: 0, y: 0, r: 0 },
     beats: [] as Beat[],
-    nextBeat: 0,
+    nextBeat: FIELD_START + 0.4,
+    /** it took over from the first pixels (see FirstPixels), and how far its clock has come up to speed since */
+    joined: false,
+    pace: 1,
     /** the flight under way, and how many frames longer a landed one is drawn (until its page's own picture
      *  is over it) */
     flight: null as Morph | null,
@@ -550,7 +570,14 @@ export function PixelField() {
       s.level.fill(0)
     }
     if (slot) s.page = slot.page
-    const wanted = ui.ready && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
+    const wanted = (ui.ready || bus.firstPixels) && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
+    // taking over from the first pixels: all of it at once, where they are, its clock held where theirs stopped
+    // until the scene has faded in over them
+    if (bus.firstPixels && !s.joined && !flight && !onProject && !ui.panel) {
+      s.joined = true
+      s.vis = 1
+      s.pace = 0
+    }
     if (flight) s.vis = 1
     else if (onProject && s.hold > 0) {
       // landed: drawn a few frames longer, until its page's own picture is surely over it
@@ -579,13 +606,17 @@ export function PixelField() {
     const shown = pinned >= 0 ? pinned : ui.active
     const big = ui.ready && shown >= 0 ? fullPicture(PROJECTS[shown], gl) : null
     if (!m.visible) return
+    bus.fieldIn = true
 
-    if (!reduced) s.time += dt * cfg.speed
+    // (coming up to speed over a second and a half, once the scene is in over the first pixels)
+    const since = sceneAt()
+    if (s.pace < 1 && since !== null && performance.now() - since > SCENE_FADE_MS) s.pace = Math.min(1, s.pace + dt / 1.5)
+    if (!reduced) s.time += dt * cfg.speed * s.pace * s.pace * (3 - 2 * s.pace)
     const T = s.time
 
     // ---- the grid it is laid on: the field's, or a card's own, its blocks as big as the field's
     const card = slot?.rect ?? (fromCard ? flight.from : null)
-    const block = Math.max(4, W < BREAKPOINT ? cfg.phoneSize : cfg.size)
+    const block = blockSize(W)
     const gc = card ? Math.max(4, Math.min(cols, Math.round(card.w / block))) : cols
     const gr = card ? Math.max(3, Math.min(rows, Math.round(card.h / block))) : rows
 
@@ -668,9 +699,7 @@ export function PixelField() {
     // the field's edges, and further across where the field is wide. It grows out from the cube as it comes
     // in. (Not on a card; giving way as a project opens, and once the field has mostly drawn in to a panel's
     // round, which has an edge of its own)
-    const field = bus.field
-    const upDown = Math.max(1, Math.min(cfg.spread * cube.base, field.h / 2) * mix(0.25, 1, grown))
-    const across = Math.min(upDown * mix(1, Math.max(0.2, cfg.spreadWide), smooth(1, 1.6, field.w / Math.max(1, field.h))), field.w / 2)
+    const { across, upDown } = fieldSpread(cube.base, bus.field, grown)
     const gather = card ? 0 : (1 - full) * (1 - smooth(0.5, 1, disc))
 
     const reach = card ? CARD.reach : cfg.reach
@@ -701,7 +730,7 @@ export function PixelField() {
       const roll = smooth(0, 1, clamp01((frac - s.delay[c] * stagger) / (1 - stagger)))
       data[c * 4] = next
       data[c * 4 + 1] = roll * period
-      data[c * 4 + 2] = reduced ? 0 : cfg.sway * (0.62 * Math.sin(T * 1.15 + u * 5.2) + 0.38 * Math.sin(T * 1.9 - u * 8.3 + 1.1)) - beat * 1.6
+      data[c * 4 + 2] = reduced ? 0 : columnRide(T, u) - beat * 1.6
       data[c * 4 + 3] = Math.min(0.5, beat * 0.5)
     }
     columns.needsUpdate = true
@@ -758,6 +787,10 @@ export function PixelField() {
     uu.uFlowHalo.value = Math.max(0.5, cfg.flowHalo)
     uu.uSpread.value.set(cube.x, cube.y, across, upDown)
     uu.uThin.value.set(Math.min(0.95, Math.max(0, cfg.thinFrom)), clamp01(cfg.thinSize), Math.max(0.1, cfg.thinFade), gather)
+    // (on the field's clock, so it holds still where that does: taking over from the first pixels, and for
+    // reduced motion)
+    uu.uShed.value.set(clamp01(cfg.shed), shedRate(), Math.max(0, cfg.shedTravel))
+    uu.uShedBand.value.set(...shedBand())
     // (a card keeps to its page; a flight off one lets go of it as it sets off)
     uu.uPage.value.set(s.page.top, s.page.bottom, s.page.fade, slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
     uu.uLight.value = cfg.light

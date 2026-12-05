@@ -200,11 +200,16 @@ function CameraRig() {
   return null
 }
 
-/** fades the canvas in once a few frames have rendered (shaders compiled, environment baked) */
+/** fades the canvas in once a few frames have rendered (shaders compiled, environment baked) and, over the first
+ *  pixels, with its own field among them (it takes over from them; a second and a half at most) */
 function FirstFrames({ onReady }: { onReady: () => void }) {
   const count = useRef(0)
+  const t0 = useRef(0)
   useFrame(() => {
     if (count.current < 0) return
+    const now = performance.now()
+    t0.current ||= now
+    if (bus.firstPixels && !bus.fieldIn && now - t0.current < 1500) return
     if (++count.current >= 4) {
       count.current = -1
       onReady()
@@ -307,6 +312,8 @@ export default function Scene() {
         shadows="variance"
         gl={{ antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false }}
         camera={{ fov: 24, position: [0, 0, 16], near: 0.1, far: 60 }}
+        // (sized as soon as the page is: it is fixed, so scrolling never moves it)
+        resize={{ scroll: false, debounce: 0 }}
         fallback={<div className="scene-fallback" />}
       >
         <PerformanceMonitor onDecline={() => setDpr(1)} onIncline={() => setDpr(Math.min(window.devicePixelRatio, 1.6))} />

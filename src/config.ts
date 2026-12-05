@@ -169,12 +169,21 @@ export const config = {
      *  much further across than up and down on a wide screen (1: as far), and from where (a share of the way
      *  out) its blocks start to grow fewer, smaller and fainter */
     spread: 2.1,
-    spreadWide: 1.4,
+    spreadWide: 1.7,
     thinFrom: 0.4,
     /** how small the blocks are at the edge (a share of their size), and how soon they fade (1: evenly all the
      *  way out; more: sooner) */
     thinSize: 0.45,
     thinFade: 1.4,
+    /** and towards the edge they come loose as particles: each in turn drifts out from the cube, shrinking and
+     *  fading as it goes until it is gone, then fades in again where it was. How much (0: not at all), how long
+     *  one lives on average, s, how far it drifts once all of them are loose, in blocks, and where in the
+     *  thinning they start to come loose and where all of them are (0: where it starts, 1: the edge) */
+    shed: 1,
+    shedLife: 4.5,
+    shedTravel: 4,
+    shedFrom: 0.1,
+    shedAll: 0.6,
 
     // ---- motion
     /** overall tempo */
@@ -287,7 +296,7 @@ export const config = {
   /** the intro (on reload): how long the cube fades in on its own before the page follows, and the longest
    *  the page waits for the rest, ms */
   intro: {
-    cubeMs: 1000,
+    cubeMs: 600,
     maxMs: 5000,
   },
 }

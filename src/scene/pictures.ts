@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { pictureFor } from '../data/pictures'
 import sprite from '../data/pixels.generated.json'
 import { PROJECTS } from '../data/projects'
+import { loadStrip, stripNow, type Strip } from '../data/strip'
 import type { Project } from '../data/types'
 
 /**
@@ -13,38 +14,36 @@ import type { Project } from '../data/types'
 /** the small ones' size */
 export const THUMB = { w: sprite.w, h: sprite.h }
 
-let small: Promise<THREE.DataArrayTexture> | null = null
+let small: THREE.DataArrayTexture | null = null
 
-/** every picture, small: a layer per project, in the projects' order */
-export function smallPictures() {
-  small ??= (async () => {
-    const img = new Image()
-    img.decoding = 'async'
-    img.src = sprite.src
-    await img.decode()
-    const { w, h } = THUMB
-    const canvas = document.createElement('canvas')
-    canvas.width = w
-    canvas.height = h * sprite.slugs.length
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
-    ctx.drawImage(img, 0, 0)
-    const strip = ctx.getImageData(0, 0, canvas.width, canvas.height).data
-    const data = new Uint8Array(w * h * 4 * PROJECTS.length)
-    PROJECTS.forEach((p, i) => {
-      const at = sprite.slugs.indexOf(p.slug)
-      if (at >= 0) data.set(strip.subarray(at * w * h * 4, (at + 1) * w * h * 4), i * w * h * 4)
-    })
-    const tex = new THREE.DataArrayTexture(data, w, h, PROJECTS.length)
-    tex.format = THREE.RGBAFormat
-    tex.type = THREE.UnsignedByteType
-    tex.colorSpace = THREE.SRGBColorSpace
-    tex.minFilter = THREE.LinearMipmapLinearFilter
-    tex.magFilter = THREE.LinearFilter
-    tex.generateMipmaps = true
-    tex.needsUpdate = true
-    return tex
-  })()
+/** a layer per project, in the projects' order */
+function smallFrom({ data: strip, w, h, slugs }: Strip) {
+  const data = new Uint8Array(w * h * 4 * PROJECTS.length)
+  PROJECTS.forEach((p, i) => {
+    const at = slugs.indexOf(p.slug)
+    if (at >= 0) data.set(strip.subarray(at * w * h * 4, (at + 1) * w * h * 4), i * w * h * 4)
+  })
+  const tex = new THREE.DataArrayTexture(data, w, h, PROJECTS.length)
+  tex.format = THREE.RGBAFormat
+  tex.type = THREE.UnsignedByteType
+  tex.colorSpace = THREE.SRGBColorSpace
+  tex.minFilter = THREE.LinearMipmapLinearFilter
+  tex.magFilter = THREE.LinearFilter
+  tex.generateMipmaps = true
+  tex.needsUpdate = true
+  return tex
+}
+
+/** every picture, small, if the strip is in (it usually is by the time the scene is: see FirstPixels) */
+export function smallPicturesNow() {
+  const strip = small ? null : stripNow()
+  if (strip) small = smallFrom(strip)
   return small
+}
+
+/** every picture, small, once the strip is in */
+export async function smallPictures() {
+  return smallPicturesNow() ?? (small ??= smallFrom(await loadStrip()))
 }
 
 const KEEP = 3

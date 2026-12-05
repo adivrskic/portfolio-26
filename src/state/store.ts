@@ -90,6 +90,10 @@ export const bus = {
   swiping: false,
   /** frames left during which anchors are re-measured every frame (to follow CSS transitions) */
   dirty: 90,
+  /** the first pixels are on the page, drawn before the scene was in (see FirstPixels): the scene's field takes
+   *  over from them as they are; and it has (it is drawn) */
+  firstPixels: false,
+  fieldIn: false,
 }
 
 export function markLayoutDirty(frames = 60) {

@@ -1,18 +1,43 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useLocation, useMatch, useNavigate } from 'react-router'
 import { PROJECTS, projectIndex } from './data/projects'
 import { SITE } from './data/site'
 import { markLayoutDirty, useUI, type Panel } from './state/store'
 import { Dock } from './components/Dock'
+import { FirstPixels } from './components/FirstPixels'
 import { Gallery } from './components/Gallery'
 import { Loader } from './components/Loader'
 import { InfoSection } from './components/InfoSection'
 import { Morph } from './components/Morph'
 import { ProjectPage } from './components/ProjectPage'
+import { reportLoad } from './state/loading'
 import './styles/layout.css'
 
-const Scene = lazy(() => import('./scene/Scene'))
+/** the 3D scene, asked for as the page starts: it is most of the page's weight, and the home page shows its
+ *  pixels without it (see FirstPixels) */
+const sceneComing = import('./scene/Scene')
+sceneComing.catch(() => {})
+
+function SceneSlot() {
+  const [Scene, setScene] = useState<ComponentType | null>(null)
+  useEffect(() => {
+    let on = true
+    sceneComing.then(
+      (m) => on && setScene(() => m.default),
+      () => {
+        // (it couldn't load: the page goes on without the cube, as it does without WebGL)
+        if (!on) return
+        document.documentElement.setAttribute('data-no-webgl', '')
+        reportLoad('scene', 1)
+      },
+    )
+    return () => {
+      on = false
+    }
+  }, [])
+  return Scene ? <Scene /> : null
+}
 
 const PANEL_TITLES = { about: 'About', contact: 'Contact', chat: 'Chat' } as const
 
@@ -84,9 +109,8 @@ export default function App() {
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <Suspense fallback={null}>
-        <Scene />
-      </Suspense>
+      <FirstPixels home={view === 'home' && !panel} />
+      <SceneSlot />
       <main id="content" className="main" tabIndex={-1}>
         {/* content waits for the intro: the cube fades in on its own, then this comes in round it */}
         <AnimatePresence mode={between ? 'wait' : 'sync'}>

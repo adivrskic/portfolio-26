@@ -6,13 +6,14 @@ import { defineConfig, loadEnv, searchForWorkspaceRoot, type Connect, type Plugi
 import react from '@vitejs/plugin-react'
 import chat from './netlify/functions/chat.js'
 import contact from './netlify/functions/contact.js'
+import sprite from './src/data/pixels.generated.json'
 import { PROJECTS } from './src/data/projects'
 import { SITE } from './src/data/site'
 
 const root = process.cwd()
 
 export default defineConfig({
-  plugins: [react(), functions(), seoHead(), seoFiles()],
+  plugins: [react(), functions(), preloadStrip(), seoHead(), seoFiles()],
   server: {
     port: 5173,
     host: true,
@@ -25,14 +26,39 @@ export default defineConfig({
     chunkSizeWarningLimit: 1600,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three'],
-          r3f: ['@react-three/fiber', '@react-three/drei', '@react-three/postprocessing', 'postprocessing'],
+        // by package: React on its own (with the helpers every chunk shares), so the page runs without waiting for
+        // the 3D libraries, which it fetches alongside; the 3D libraries' own helpers go with the scene
+        manualChunks(id) {
+          const pkg = packageOf(id)
+          if (/commonjsHelpers|vite\/preload-helper/.test(id) || ['react', 'react-dom', 'scheduler', 'zustand', 'use-sync-external-store'].includes(pkg)) return 'react'
+          if (pkg === 'three') return 'three'
+          if (pkg.startsWith('@react-three/') || pkg === 'postprocessing') return 'r3f'
         },
       },
     },
   },
 })
+
+/** the package a module is from ('' for the site's own), whichever way its path's slashes lean */
+function packageOf(id: string) {
+  const path = id.split(String.fromCharCode(92)).join('/')
+  const at = path.lastIndexOf('/node_modules/')
+  if (at < 0) return ''
+  const [scope, name] = path.slice(at + '/node_modules/'.length).split('/')
+  return scope.startsWith('@') ? `${scope}/${name}` : scope
+}
+
+/** the projects' pictures in one small strip, asked for as the home page starts, before any script runs (but
+ *  after the page's own code, which draws them): its first pixels are drawn from it before the 3D scene is in
+ *  (see FirstPixels). Only the home page asks for it like this (see seoFiles): elsewhere it would hold up the
+ *  page's own picture */
+const STRIP_PRELOAD = `<link rel="preload" as="image" href="${sprite.src}" fetchpriority="high" />`
+function preloadStrip(): Plugin {
+  return {
+    name: 'site-preload-strip',
+    transformIndexHtml: { order: 'post', handler: (html) => html.replace('</head>', `  ${STRIP_PRELOAD}\n  </head>`) },
+  }
+}
 
 type Handler = (req: Request, context: { ip?: string }) => Promise<Response>
 
@@ -228,7 +254,10 @@ function seoFiles(): Plugin {
         await mkdir(dirname(file), { recursive: true })
         await writeFile(file, text)
       }
-      const withHead = (p: Page) => template.replace(META, `<!-- meta -->\n    ${headFor(p)}\n    <!-- /meta -->`)
+      const withHead = (p: Page) => {
+        const html = template.replace(META, `<!-- meta -->\n    ${headFor(p)}\n    <!-- /meta -->`)
+        return p.path === '/' ? html : html.replace(STRIP_PRELOAD, '')
+      }
       const file = (p: Page) => (p.path === '/' ? '/index.html' : `/_pages${p.path}.html`)
       for (const p of pages()) await write(join(dist, file(p)), withHead(p))
       await write(join(dist, '404.html'), withHead(notFound))

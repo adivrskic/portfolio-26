@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { config } from '../config'
-import sprite from '../data/pixels.generated.json'
+import { loadStrip } from '../data/strip'
 import { allIn, reportLoad, sceneAt } from '../state/loading'
 import { markLayoutDirty, useUI } from '../state/store'
 
@@ -23,10 +23,8 @@ export function Loader() {
     Promise.allSettled([document.fonts?.ready, document.fonts?.load('900 64px "Geist Variable"')]).then(() =>
       reportLoad('fonts', 1),
     )
-    const img = new Image()
-    img.decoding = 'async'
-    img.onload = img.onerror = () => reportLoad('images', 1)
-    img.src = sprite.src
+    const images = () => reportLoad('images', 1)
+    loadStrip().then(images, images)
   }, [])
 
   useEffect(() => {

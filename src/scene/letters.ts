@@ -71,36 +71,44 @@ export function createLetterAtlas({ weight, size, bevel }: LetterStyle) {
     texture.needsUpdate = true
   }
 
-  draw('ui-sans-serif, system-ui, sans-serif')
-  document.fonts
-    ?.load(`${weight} ${fontSize}px "Geist Variable"`)
-    .then(() => draw('"Geist Variable", ui-sans-serif, system-ui, sans-serif'))
-    .catch(() => {})
+  // in Geist, once it is in (it usually is by now: the page asks for it as it starts); until then, the system's
+  const geist = `${weight} ${fontSize}px "Geist Variable"`
+  const inGeist = () => draw('"Geist Variable", ui-sans-serif, system-ui, sans-serif')
+  if (document.fonts?.check(geist)) inGeist()
+  else {
+    draw('ui-sans-serif, system-ui, sans-serif')
+    document.fonts?.load(geist).then(inGeist).catch(() => {})
+  }
 
   return texture
 }
 
-/** separable running-sum box blur, in place */
+/** separable running-sum box blur, in place (edges held), a row at a time in both passes */
 function boxBlur(a: Float32Array, w: number, h: number, r: number) {
   const tmp = new Float32Array(a.length)
   const inv = 1 / (2 * r + 1)
-  const cx = (x: number) => (x < 0 ? 0 : x >= w ? w - 1 : x)
-  const cy = (y: number) => (y < 0 ? 0 : y >= h ? h - 1 : y)
   for (let y = 0; y < h; y++) {
     const row = y * w
     let acc = 0
-    for (let x = -r; x <= r; x++) acc += a[row + cx(x)]
+    for (let x = -r; x <= r; x++) acc += a[row + (x < 0 ? 0 : x >= w ? w - 1 : x)]
     for (let x = 0; x < w; x++) {
       tmp[row + x] = acc * inv
-      acc += a[row + cx(x + r + 1)] - a[row + cx(x - r)]
+      acc += a[row + Math.min(x + r + 1, w - 1)] - a[row + Math.max(x - r, 0)]
     }
   }
-  for (let x = 0; x < w; x++) {
-    let acc = 0
-    for (let y = -r; y <= r; y++) acc += tmp[cy(y) * w + x]
-    for (let y = 0; y < h; y++) {
-      a[y * w + x] = acc * inv
-      acc += tmp[cy(y + r + 1) * w + x] - tmp[cy(y - r) * w + x]
+  // (down the columns, every column at once: through memory in order)
+  const acc = new Float64Array(w)
+  for (let y = -r; y <= r; y++) {
+    const row = (y < 0 ? 0 : y >= h ? h - 1 : y) * w
+    for (let x = 0; x < w; x++) acc[x] += tmp[row + x]
+  }
+  for (let y = 0; y < h; y++) {
+    const out = y * w
+    const add = Math.min(y + r + 1, h - 1) * w
+    const sub = Math.max(y - r, 0) * w
+    for (let x = 0; x < w; x++) {
+      a[out + x] = acc[x] * inv
+      acc[x] += tmp[add + x] - tmp[sub + x]
     }
   }
 }

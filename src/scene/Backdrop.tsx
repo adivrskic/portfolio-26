@@ -42,8 +42,6 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-export const BREAKPOINT = 860
-
 export function Backdrop() {
   const width = useThree((s) => s.size.width)
   const height = useThree((s) => s.size.height)
