@@ -1,18 +1,18 @@
 import { useEffect } from 'react'
 import { config } from '../config'
 import { loadStrip } from '../data/strip'
-import { allIn, reportLoad, sceneAt } from '../state/loading'
-import { markLayoutDirty, useUI } from '../state/store'
+import { allIn, reportLoad } from '../state/loading'
+import { bus, markLayoutDirty, useUI } from '../state/store'
 
-/* how long the cube has to fade in (see .scene) before the rest of the page follows, and the longest the
-   page waits however slow the rest is (it comes in anyway): config.intro */
+type Boot = { finish: () => Promise<void> }
 
 /**
- * Runs the intro, drawing nothing of its own: the page waits for what its first screen shows (the 3D
- * scene's first frames, the fonts, and the projects' pictures as the pixel field has them, all in one file).
- * The cube fades in where it rests as soon as the scene is there (see Scene), and a beat after, once the rest
- * is in too, the page comes in around it: the pixel field grows out from behind the cube, and the dock comes
- * in (the store's `ready`).
+ * Runs the intro, drawing nothing of its own. While the page waits for what its first screen shows (the 3D scene's
+ * first frames, the fonts, and the projects' pictures as the pixel field has them, all in one file), the loader's
+ * pixel cube turns where the cube will be (see src/boot/boot.ts). Once they are in, it comes to rest and breaks up
+ * into its pixels as the cube blurs in under it (see Scene); a beat later the pixel field blurs in round the cube
+ * (see PixelField), and last the page itself (the store's `ready`). After config.intro.maxMs the page goes ahead
+ * without what is missing.
  */
 export function Loader() {
   const setIntro = useUI((s) => s.setIntro)
@@ -28,20 +28,40 @@ export function Loader() {
   }, [])
 
   useEffect(() => {
-    const cubeMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : config.intro.cubeMs
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const { maxMs, fieldAfter, pageAfter } = config.intro
+    let on = true
+    const timers: number[] = []
+    const later = (ms: number, go: () => void) => timers.push(window.setTimeout(() => on && go(), ms))
+    const reveal = () => {
+      // (without WebGL there is no cube or field to wait for: the page comes straight in, as under reduced motion)
+      const quick = still || document.documentElement.hasAttribute('data-no-webgl')
+      setIntro('cube')
+      later(quick ? 0 : fieldAfter, () => {
+        bus.fieldAt = performance.now()
+        setIntro('field')
+      })
+      later(quick ? 150 : fieldAfter + pageAfter, () => {
+        markLayoutDirty(240)
+        setIntro('done')
+      })
+    }
     const t0 = performance.now()
     let raf = 0
     const tick = (now: number) => {
-      const scene = sceneAt()
-      if ((allIn() && scene !== null && now - scene >= cubeMs) || now - t0 > config.intro.maxMs) {
-        markLayoutDirty(240)
-        setIntro('done')
+      if (allIn() || now - t0 > maxMs) {
+        const boot = (window as Window & { __boot?: Boot }).__boot
+        ;(boot ? boot.finish() : Promise.resolve()).then(() => on && reveal())
         return
       }
       raf = requestAnimationFrame(tick)
     }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
+    return () => {
+      on = false
+      cancelAnimationFrame(raf)
+      timers.forEach((t) => window.clearTimeout(t))
+    }
   }, [setIntro])
 
   return null

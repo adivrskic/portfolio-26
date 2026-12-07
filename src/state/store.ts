@@ -2,8 +2,9 @@ import { create } from 'zustand'
 
 export type Panel = 'about' | 'contact' | 'chat' | null
 export type View = 'home' | 'project'
-/** the intro: the page waiting for its first screen while the cube fades in, then the page appearing */
-export type Intro = 'loading' | 'done'
+/** the intro: the loader's pixel cube while the page waits for its first screen; then the cube blurring in where it
+ *  was, the pixel field after it, and last the page round them (see Loader) */
+export type Intro = 'loading' | 'cube' | 'field' | 'done'
 /** a box in viewport px */
 export type Rect = { x: number; y: number; w: number; h: number }
 /**
@@ -68,12 +69,10 @@ export const useUI = create<UIState>((set) => ({
 export const bus = {
   /** where the cube should sit, in CSS px (viewport space), measured from [data-cube-anchor] */
   cube: { x: 0, y: 0, size: 0, ready: false },
-  /** where the cube is drawn right now: eases towards `cube`, so effects can follow it in flight. `size` is as
-   *  drawn, smaller while a move takes it back into the page; `base` is without that dive (for the room the
-   *  field keeps round it); `spin` is the turn its moves have given it, radians (see CameraRig) */
-  view: { x: 0, y: 0, size: 0, base: 0, spin: 0, ready: false },
-  /** which way the cube spins (a fling turns it round), so a move spins it the same way */
-  spinDir: 1,
+  /** where the cube is drawn right now, so effects are with it: it glides towards `cube` on a small move, and on a
+   *  move from one spot to another it is in one until it has broken up there, then in the other (see CameraRig).
+   *  `base` is its size too (for the room the field keeps round it) */
+  view: { x: 0, y: 0, size: 0, base: 0, ready: false },
   /** where the field's picture sits on the home page (measured from .field-probe) */
   field: { x: 0, y: 0, w: 0, h: 0 } as Rect,
   /** the gallery's continuous position (virtual index); NaN when no gallery is driving the cube */
@@ -90,10 +89,15 @@ export const bus = {
   swiping: false,
   /** frames left during which anchors are re-measured every frame (to follow CSS transitions) */
   dirty: 90,
-  /** the first pixels are on the page, drawn before the scene was in (see FirstPixels): the scene's field takes
-   *  over from them as they are; and it has (it is drawn) */
-  firstPixels: false,
-  fieldIn: false,
+  /** when the cube began to blur in, and the field after it (on the page's clock, ms; 0 until then): see Loader */
+  cubeAt: 0,
+  fieldAt: 0,
+  /**
+   * The cube going from one spot to another: it breaks up into pixels where it is ('out'), and comes together from
+   * them where it goes ('in'), `p` being how far it is broken up (0: whole, 1: gone). See CameraRig and CubePixels.
+   * `reach` is how far the cube reaches from its middle on the page, px (see VoxelCube)
+   */
+  pixelate: { phase: 'rest' as 'rest' | 'out' | 'in', p: 0, reach: 0 },
 }
 
 export function markLayoutDirty(frames = 60) {

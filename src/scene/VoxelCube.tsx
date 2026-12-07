@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { config } from '../config'
 import { bus, useUI } from '../state/store'
 import { ATLAS_COLS, ATLAS_ROWS, createLetterAtlas, glyphIndex, NAME_ROWS } from './letters'
 import { glowColor } from './palette'
+import { precompile } from './precompile'
 
 const N = 3
 const HALF = (N - 1) / 2
@@ -21,6 +22,9 @@ const TAU = Math.PI * 2
    at any size) and the haze round the orb (coreLight, hazeSize, hazeOpacity): settings, see src/config.ts */
 /** how high the light that casts the shadow stands over the floor (its slant reaches out from under it) */
 const LIGHT_HEIGHT = 9
+/** while it is in pixels (see CubePixels) the cube is drawn on its own, on a layer of its own: its lights light it
+ *  on both, so it looks the same (and its shaders stay the same ones) either way. Its blocks are always on it */
+export const CUBE_LAYER = 3
 const WHITE = new THREE.Color(1, 1, 1)
 
 /** a soft round falloff, for the haze around the core */
@@ -338,6 +342,16 @@ export function VoxelCube() {
   const key = useRef<THREE.DirectionalLight>(null)
   const fill = useRef<THREE.HemisphereLight>(null)
   const tintB = useRef<THREE.PointLight>(null)
+  useEffect(() => {
+    for (const light of [key, fill, tintA, tintB, coreLight, shade]) light.current?.layers.enable(CUBE_LAYER)
+  }, [])
+  // (the haze's shader made ready ahead of the first time the cube opens: it is out of sight until then)
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  useEffect(() => {
+    if (haze.current) precompile(gl, haze.current, camera, scene)
+  }, [gl, scene, camera])
 
   const geometry = useMemo(() => {
     const g = new RoundedBoxGeometry(vox, vox, vox, 4, vox * Math.min(0.5, rounding))
@@ -393,6 +407,22 @@ export function VoxelCube() {
     }
     return m
   }, [fx])
+  // while the cube is in pixels its blocks are drawn only for CubePixels, whose camera sees nothing but the cube's
+  // layer: for the page itself they draw nothing, and only cast the cube's shadow (fading as it breaks up)
+  useEffect(() => {
+    const m = mesh.current
+    if (!m) return
+    m.layers.enable(CUBE_LAYER)
+    m.onBeforeRender = (_gl, _scene, camera) => {
+      const draw = !sim.current.apart || camera.layers.isEnabled(CUBE_LAYER)
+      material.colorWrite = draw
+      material.depthWrite = draw
+    }
+    return () => {
+      m.onBeforeRender = () => {}
+      material.colorWrite = material.depthWrite = true
+    }
+  }, [material])
   // (each on its own: a new geometry, say, must not take the material and the letters with it)
   useEffect(() => () => geometry.dispose(), [geometry])
   useEffect(() => () => material.dispose(), [material])
@@ -435,6 +465,8 @@ export function VoxelCube() {
     total: 0,
     firstFrame: -1,
     nextMoveAt: 0,
+    /** it is in pixels, drawn on its own (see CubePixels) */
+    apart: false,
   })
   // the way back to solved, for the puzzle this render keeps
   if (sim.current.puzzle !== puzzle) {
@@ -503,7 +535,6 @@ export function VoxelCube() {
       letGo(s)
       // flung: it keeps spinning that way, settling back to its slow spin
       s.spinDir = Math.sign(s.yawVel) || s.spinDir
-      bus.spinDir = s.spinDir
       // a click (not a spin, and not a touch the browser took over to scroll the page, which cancels it):
       // a slice turns, and the cube's chat opens (or closes)
       if (e.type === 'pointerup' && s.dragMoved < 4) {
@@ -573,6 +604,12 @@ export function VoxelCube() {
     const g = group.current
     if (!m || !g || !bus.cube.ready) return
     const { panel, ready } = useUI.getState()
+    // (in pixels, it is drawn on its own: see CubePixels, and the blocks' onBeforeRender above)
+    const apart = bus.pixelate.p > 0.0005
+    if (apart !== s.apart) {
+      s.apart = apart
+      for (const part of [core.current, haze.current]) part?.layers.set(apart ? CUBE_LAYER : 0)
+    }
 
     // ---- size: as the camera rig has it (it eases between anchors)
     const cam = state.camera as THREE.PerspectiveCamera
@@ -588,7 +625,7 @@ export function VoxelCube() {
     if (floor.current) floor.current.position.y = floorY
     if (floorMat.current) {
       // (small, in the dock, it casts none)
-      floorMat.current.opacity = cfg.shadow * smoothstep(64, 130, bus.view.size)
+      floorMat.current.opacity = cfg.shadow * smoothstep(64, 130, bus.view.size) * (1 - smoothstep(0, 0.5, bus.pixelate.p))
       if (s.shadowColor !== cfg.shadowColor) floorMat.current.color.set((s.shadowColor = cfg.shadowColor))
     }
     if (shade.current) {
@@ -629,7 +666,8 @@ export function VoxelCube() {
     }
     const OPEN = Math.max(0.001, cfg.open)
 
-    const parted = ready && !!panel
+    // (not while it is in pixels on its way to the panel's spot: it leaves whole, and parts once it is there)
+    const parted = ready && !!panel && bus.pixelate.p < 0.001
     if (parted && !s.wasParted) s.partedAt = t
     s.wasParted = parted
 
@@ -697,7 +735,7 @@ export function VoxelCube() {
     const leaning = cfg.lean
     g.rotation.set(
       cfg.pitch + Math.sin(t * swayRate * 0.76 + 1.2) * 0.05 * sway + s.tiltY * 0.16 * leaning,
-      cfg.yaw + Math.sin(t * swayRate) * 0.3 * sway + s.yawDrag + s.tiltX * 0.3 * leaning + bus.view.spin,
+      cfg.yaw + Math.sin(t * swayRate) * 0.3 * sway + s.yawDrag + s.tiltX * 0.3 * leaning,
       0,
       'XYZ',
     )
@@ -836,6 +874,15 @@ export function VoxelCube() {
       hazeMat.current.opacity = Math.min(1, lit) * cfg.hazeOpacity * (0.92 + Math.sin(t * 1.7) * 0.08)
       haze.current.visible = hazeMat.current.opacity > 0.002
       haze.current.scale.setScalar(cfg.hazeSize)
+    }
+    // how far it reaches from its middle on the page, px (the round round it, blocks and haze, as the camera sees
+    // it from straight in front): CubePixels draws it in a square that size
+    const sphere = m.boundingSphere
+    if (sphere) {
+      const R = Math.max(sphere.center.length() + sphere.radius, haze.current?.visible ? cfg.hazeSize / 2 : 0) * scale
+      const d = cam.position.length()
+      const f = H / 2 / Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2)
+      bus.pixelate.reach = (f * R) / Math.sqrt(Math.max(1e-6, d * d - R * R))
     }
   }, -1)
 

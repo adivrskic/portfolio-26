@@ -80,13 +80,15 @@ export const config = {
     partKick: 5,
 
     // ---- motion
-    /** its move from one spot to the next (from the middle of the page to a panel's side, or down into a
-     *  project's dock): how long it takes, seconds, speeding up and slowing down evenly; how far back into the
-     *  page it goes on the way (halfway it is this share smaller than the smaller of where it is and where it
-     *  goes); and how many turns it spins as it goes */
-    travel: 1.6,
-    travelDepth: 0.42,
-    travelSpin: 1,
+    /** from one spot to another (from the middle of the page to a panel's side, or down into a project's dock) it
+     *  doesn't travel: it breaks up into pixels where it is, and comes together from them where it goes. How long
+     *  each takes, seconds, and the largest its pixels get, px (never more than a seventh of the cube; on a phone,
+     *  as the field's are there). A small move (the page settling, or the window changing size) is a glide of this
+     *  long instead, seconds */
+    pixelOut: 0.6,
+    pixelIn: 0.7,
+    pixelSize: 16,
+    glide: 0.72,
     /** how far a hovered block (and its neighbours) lifts out */
     hoverPop: 0.31,
     /** turn one slice a full turn per project scrolled in the gallery */
@@ -219,6 +221,15 @@ export const config = {
     /** how wide the edge is that the pixels resolve across (a share of the way it has to go) */
     openSoft: 0.5,
 
+    // ---- moving on
+    /** from the home page to a panel and back (or wherever else the cube goes) the field doesn't follow the cube:
+     *  it breaks up where it is, the outermost blocks first, each drifting out as it fades, and once the cube is
+     *  there it gathers again round it, the middle first. How long each takes, seconds, and how far the blocks
+     *  drift, in blocks */
+    leave: 0.6,
+    gather: 0.9,
+    leaveDrift: 3,
+
     // ---- the chat: round the cube its blocks come and go as particles, streaming along rays from it
     /** cycles a second: at rest (both ways), while Qb thinks (in, towards the cube), and as it answers (out) */
     flow: 0.22,
@@ -293,10 +304,17 @@ export const config = {
     sentenceMs: 140,
   },
 
-  /** the intro (on reload): how long the cube fades in on its own before the page follows, and the longest
-   *  the page waits for the rest, ms */
+  /** the intro (on reload): the loader's pixel cube turns until the first screen is in (or the longest the page
+   *  waits, ms), and comes to rest. Then the cube blurs in where it was, from this blurred (px) over this long (ms);
+   *  the pixel field follows after this long (ms), blurring in from this blur (px) over this long (ms); and the page
+   *  after this much longer (ms) */
   intro: {
-    cubeMs: 600,
-    maxMs: 5000,
+    maxMs: 6000,
+    cubeBlur: 22,
+    cubeBlurMs: 1100,
+    fieldAfter: 420,
+    fieldBlur: 9,
+    fieldBlurMs: 1300,
+    pageAfter: 520,
   },
 }

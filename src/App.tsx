@@ -5,7 +5,6 @@ import { PROJECTS, projectIndex } from './data/projects'
 import { SITE } from './data/site'
 import { markLayoutDirty, useUI, type Panel } from './state/store'
 import { Dock } from './components/Dock'
-import { FirstPixels } from './components/FirstPixels'
 import { Gallery } from './components/Gallery'
 import { Loader } from './components/Loader'
 import { InfoSection } from './components/InfoSection'
@@ -14,8 +13,8 @@ import { ProjectPage } from './components/ProjectPage'
 import { reportLoad } from './state/loading'
 import './styles/layout.css'
 
-/** the 3D scene, asked for as the page starts: it is most of the page's weight, and the home page shows its
- *  pixels without it (see FirstPixels) */
+/** the 3D scene, asked for as the page starts: it is most of the page's weight (the loader's pixel cube turns until
+ *  it is in, see Loader) */
 const sceneComing = import('./scene/Scene')
 sceneComing.catch(() => {})
 
@@ -109,10 +108,9 @@ export default function App() {
       <a className="skip" href="#content">
         Skip to content
       </a>
-      <FirstPixels home={view === 'home' && !panel} />
       <SceneSlot />
       <main id="content" className="main" tabIndex={-1}>
-        {/* content waits for the intro: the cube fades in on its own, then this comes in round it */}
+        {/* content waits for the intro: the cube blurs in, then the field, and then this round them */}
         <AnimatePresence mode={between ? 'wait' : 'sync'}>
           {!ready ? null : project && next ? (
             <ProjectPage key={project.slug} project={project} next={next} />

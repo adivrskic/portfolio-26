@@ -61,6 +61,25 @@ html[data-cube-drag] * {
   translate: -50% 50%;
 }
 
+/* the loader's pixel cube (see src/boot/boot.ts): where the cube will rest, over the scene, and larger than its spot
+   by ROOM there, for its pixels to scatter in as it goes */
+.boot {
+  position: fixed;
+  left: 50%;
+  top: calc((100vh - var(--dock)) / 2);
+  top: calc((100dvh - var(--dock)) / 2);
+  z-index: 1;
+  width: calc(var(--cube) * 1.6);
+  height: calc(var(--cube) * 1.6);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+.boot[data-at='panel'] {
+  left: 25vw;
+  top: 50%;
+}
+
 .field-probe,
 .hero-probe {
   position: fixed;
@@ -324,14 +343,21 @@ html[data-cube-drag] * {
   }
 
   .cube-anchor,
-  .cube-chat-link {
+  .cube-chat-link,
+  .boot {
     top: calc((100dvh - var(--dock-home) - var(--safe-bottom)) / 2);
   }
 
   .cube-anchor[data-at='panel'],
-  .cube-chat-link[data-at='panel'] {
+  .cube-chat-link[data-at='panel'],
+  .boot[data-at='panel'] {
     left: 50%;
     top: calc(max(16px, env(safe-area-inset-top)) + var(--cube-panel) * 0.72);
+  }
+
+  .boot[data-at='panel'] {
+    width: calc(var(--cube-panel) * 1.6);
+    height: calc(var(--cube-panel) * 1.6);
   }
 
   .cube-anchor[data-at='panel'] {

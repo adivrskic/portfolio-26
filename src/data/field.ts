@@ -1,11 +1,7 @@
 import { config } from '../config'
 import type { Rect } from '../state/store'
 
-/**
- * The pixel field's layout, without three: the scene's field (see PixelField) lays its blocks out by these, and the
- * first pixels (see FirstPixels) draw the same blocks before the scene is in, so the one takes over from the other
- * where it stands.
- */
+/** The pixel field's layout and clock, without three (see PixelField). */
 
 /** below this width the page is a phone's (as in layout.css) */
 export const BREAKPOINT = 860

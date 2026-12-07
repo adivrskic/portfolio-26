@@ -76,7 +76,9 @@ export function Backdrop() {
     if (bg.current !== page) u.uBg.value.set((bg.current = page))
     u.uView.value.set(width, height)
     u.uGlowColor.value.lerp(glowColor.current, 1 - Math.exp(-dt * 4))
-    u.uGlow.value.set(c.x, c.y, c.size * b.glowSize, c.ready ? b.glow * Math.min(1, Math.max(0, (c.size - 64) / 90)) : 0)
+    // (it goes with the cube as that breaks up into pixels, and comes with it)
+    const there = c.ready ? Math.min(1, Math.max(0, (c.size - 64) / 90)) * (1 - bus.pixelate.p) : 0
+    u.uGlow.value.set(c.x, c.y, c.size * b.glowSize, b.glow * there)
   }, -1)
 
   return (

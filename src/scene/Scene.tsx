@@ -5,22 +5,17 @@ import { EffectComposer } from '@react-three/postprocessing'
 import { BloomEffect } from 'postprocessing'
 import * as THREE from 'three'
 import { reportLoad } from '../state/loading'
-import { bus, markLayoutDirty } from '../state/store'
+import { bus, markLayoutDirty, useUI } from '../state/store'
 import { Backdrop } from './Backdrop'
 import { PixelField } from './PixelField'
 import { config } from '../config'
 import { VoxelCube } from './VoxelCube'
+import { CubePixels } from './CubePixels'
 import { TiltShiftEffect } from './TiltShiftEffect'
 
 /** the size of cube the lens's blur is meant for, px: a smaller one (in the dock) is blurred less */
 const LENS_SIZE = 260
-const TAU = Math.PI * 2
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-const mix = (a: number, b: number, t: number) => a + (b - a) * t
-const smooth = (a: number, b: number, x: number) => {
-  const t = clamp01((x - a) / (b - a))
-  return t * t * (3 - 2 * t)
-}
 
 /**
  * A curve that starts where something is, as fast as it is going and speeding up as it is, and comes to rest at
@@ -40,15 +35,6 @@ const still = (at: number): Curve => [at, 0, 0, 0, 0, 0]
 const along = (c: Curve, s: number) => c[0] + s * (c[1] + s * (c[2] + s * (c[3] + s * (c[4] + s * c[5]))))
 const pace = (c: Curve, s: number) => c[1] + s * (2 * c[2] + s * (3 * c[3] + s * (4 * c[4] + s * 5 * c[5])))
 const push = (c: Curve, s: number) => 2 * c[2] + s * (6 * c[3] + s * (12 * c[4] + s * 20 * c[5]))
-/** how far back into the page the cube is, s of the way through a move (none at either end, all of it halfway),
- *  with how fast that changes and how fast that speeds up */
-function dive(s: number): [number, number, number] {
-  const e = s * s * s * (10 - 15 * s + 6 * s * s)
-  const e1 = 30 * s * s * (1 - s) * (1 - s)
-  const e2 = 60 * s * (1 - s) * (1 - 2 * s)
-  return [4 * e * (1 - e), 4 * e1 * (1 - 2 * e), 4 * (e2 * (1 - 2 * e) - 2 * e1 * e1)]
-}
-
 /** Reads DOM anchors into the bus, but only while something might be moving. */
 function LayoutSync() {
   const width = useThree((s) => s.size.width)
@@ -109,20 +95,18 @@ function PointerTracker() {
 }
 
 /**
- * Moves the cube to its anchor: shifts the projection centre there (no perspective skew, unlike moving
- * the cube) and eases its size. Every move speeds up and slows down evenly, the smoothest way there, with no
- * jolt at either end (a move that takes over from one under way starts where the cube is, as fast as it is
- * going). On the way it goes back into the page, spinning, and comes forward again where it lands: halfway it is
- * smaller than at either end. A small move (the page settling, or the window changing size) is quicker, and
- * keeps to the page. It starts where it rests (the cube fades in there). Publishes the spot as drawn, so the
- * tilt-shift focus and the glow travel with it; its size without the dive back (`base`), for the room the field
- * keeps round it; and the turn the move has given it (`spin`).
+ * Puts the cube at its anchor: shifts the projection centre there (no perspective skew, unlike moving the cube) at
+ * its size. From one page's spot to another's it doesn't travel: it breaks up into pixels where it is and comes
+ * together from them where it goes (`bus.pixelate`, drawn by CubePixels). A small move (the page settling, or the
+ * window changing size) is a quick glide instead, speeding up and slowing down evenly, with no jolt at either end (a
+ * move that takes over from one under way starts where the cube is, as fast as it is going). It starts where it
+ * rests (the cube blurs in there). Publishes the spot as drawn, so the tilt-shift focus and the glow are with it.
  */
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
-  // the move under way: its clock, when it started and how long it takes, where to, and its curves (the size's
-  // in log units, so it grows and shrinks evenly; `back` is what is left of the dive of a move it took over from)
+  // the glide under way: its clock, when it started and how long it takes, where to, and its curves (the size's in
+  // log units, so it grows and shrinks evenly); and where it comes together, once it has broken up here
   const move = useRef({
     ready: false,
     t: 0,
@@ -132,9 +116,7 @@ function CameraRig() {
     x: still(0),
     y: still(0),
     size: still(0),
-    back: still(0),
-    spin: still(0),
-    deep: 0,
+    there: null as { x: number; y: number; size: number } | null,
     W: 0,
     H: 0,
     resizedAt: -9,
@@ -145,71 +127,90 @@ function CameraRig() {
     if (!c.ready) return
     const v = bus.view
     const m = move.current
+    const fx = bus.pixelate
     const { width: W, height: H } = state.size
-    m.t += Math.min(delta, 1 / 30)
+    const dt = Math.min(delta, 1 / 30)
+    m.t += dt
     if (W !== m.W || H !== m.H) {
       m.W = W
       m.H = H
       m.resizedAt = m.t
     }
-    if (!m.ready) {
-      m.ready = v.ready = true
-      m.x = still(c.x)
-      m.y = still(c.y)
-      m.size = still(Math.log(Math.max(1, c.size)))
-      m.to = { x: c.x, y: c.y, size: c.size }
+    const settle = (x: number, y: number, size: number) => {
+      m.x = still(x)
+      m.y = still(y)
+      m.size = still(Math.log(Math.max(1, size)))
       m.t0 = m.t - 1
     }
-    // somewhere new to go: a new move, from where the cube is drawn now and as fast as it is going (so it never
-    // jumps or jolts)
+    if (!m.ready) {
+      m.ready = v.ready = true
+      settle(c.x, c.y, c.size)
+      m.to = { x: c.x, y: c.y, size: c.size }
+    }
+    // somewhere new to go
     if (Math.abs(c.x - m.to.x) > 0.5 || Math.abs(c.y - m.to.y) > 0.5 || Math.abs(c.size - m.to.size) > 0.5) {
       const s = clamp01((m.t - m.t0) / m.T)
-      const [d0, d1, d2] = dive(s)
       const x = along(m.x, s)
       const y = along(m.y, s)
       const from = along(m.size, s)
       const to = Math.log(Math.max(1, c.size))
-      const cfg = config.cube
-      // (how much of a move it is: a small one, or one while the window changes size, is quick and stays put)
-      const far = reduced || m.t - m.resizedAt < 0.4 ? 0 : Math.max(smooth(16, 220, Math.hypot(c.x - x, c.y - y)), smooth(0.05, 0.5, Math.abs(to - from)))
-      const T = Math.max(0.3, cfg.travel) * mix(0.45, 1, far)
-      // (the old move's pace and push, per second, are the new one's to start with)
-      const r = T / m.T
-      const r2 = r * r
-      m.x = curve(x, pace(m.x, s) * r, push(m.x, s) * r2, c.x)
-      m.y = curve(y, pace(m.y, s) * r, push(m.y, s) * r2, c.y)
-      m.size = curve(from, pace(m.size, s) * r, push(m.size, s) * r2, to)
-      m.back = curve(along(m.back, s) + m.deep * d0, (pace(m.back, s) + m.deep * d1) * r, (push(m.back, s) + m.deep * d2) * r2, 0)
-      // halfway it is this much smaller than the smaller of where it is and where it goes
-      m.deep = far * (Math.abs(to - from) / 2 - Math.log(1 - Math.min(0.9, Math.max(0, cfg.travelDepth))))
-      const a = along(m.spin, s)
-      m.spin = curve(a, pace(m.spin, s) * r, push(m.spin, s) * r2, a + far * cfg.travelSpin * TAU * bus.spinDir)
       m.to = { x: c.x, y: c.y, size: c.size }
-      m.t0 = m.t
-      m.T = T
+      // (another page's spot: not while the window changes size, which moves it a little at a time, nor before the
+      // page has come in round it; and before the cube shows at all it is simply there)
+      const { intro, ready } = useUI.getState()
+      const far = ready && m.t - m.resizedAt > 0.4 && (Math.hypot(c.x - x, c.y - y) > 48 || Math.abs(to - from) > 0.15)
+      if (intro === 'loading') {
+        settle(c.x, c.y, c.size)
+      } else if (far || fx.phase === 'out') {
+        // it breaks up here (going on with it, if it already is) and comes together there
+        m.there = { x: c.x, y: c.y, size: c.size }
+        fx.phase = 'out'
+      } else {
+        // a glide, from where the cube is drawn now and as fast as it is going (so it never jumps or jolts)
+        const T = Math.max(0.1, config.cube.glide)
+        const r = T / m.T
+        const r2 = r * r
+        m.x = curve(x, pace(m.x, s) * r, push(m.x, s) * r2, c.x)
+        m.y = curve(y, pace(m.y, s) * r, push(m.y, s) * r2, c.y)
+        m.size = curve(from, pace(m.size, s) * r, push(m.size, s) * r2, to)
+        m.t0 = m.t
+        m.T = T
+      }
+    }
+    // breaking up, and coming together
+    const cfg = config.cube
+    if (fx.phase === 'out') {
+      const t = m.there
+      // (sent back where it is before it has gone: it comes together again here)
+      if (t && Math.hypot(t.x - v.x, t.y - v.y) < 2 && Math.abs(t.size - v.size) < 2) {
+        m.there = null
+        fx.phase = 'in'
+      } else {
+        fx.p = Math.min(1, fx.p + dt / Math.max(0.05, reduced ? 0.2 : cfg.pixelOut))
+        if (fx.p >= 1) {
+          if (t) settle(t.x, t.y, t.size)
+          m.there = null
+          fx.phase = 'in'
+        }
+      }
+    } else if (fx.phase === 'in') {
+      fx.p = Math.max(0, fx.p - dt / Math.max(0.05, reduced ? 0.2 : cfg.pixelIn))
+      if (fx.p <= 0) fx.phase = 'rest'
     }
     const s = clamp01((m.t - m.t0) / m.T)
-    const size = along(m.size, s)
     v.x = along(m.x, s)
     v.y = along(m.y, s)
-    v.base = Math.exp(size)
-    v.size = Math.exp(size - along(m.back, s) - m.deep * dive(s)[0])
-    v.spin = along(m.spin, s)
+    v.size = v.base = Math.exp(along(m.size, s))
     camera.setViewOffset(W, H, W / 2 - v.x, H / 2 - v.y, W, H)
   }, -1)
   return null
 }
 
-/** fades the canvas in once a few frames have rendered (shaders compiled, environment baked) and, over the first
- *  pixels, with its own field among them (it takes over from them; a second and a half at most) */
+/** the scene is there once a few frames have rendered (shaders compiled, environment baked) */
 function FirstFrames({ onReady }: { onReady: () => void }) {
   const count = useRef(0)
-  const t0 = useRef(0)
   useFrame(() => {
     if (count.current < 0) return
-    const now = performance.now()
-    t0.current ||= now
-    if (bus.firstPixels && !bus.fieldIn && now - t0.current < 1500) return
     if (++count.current >= 4) {
       count.current = -1
       onReady()
@@ -235,12 +236,18 @@ function Effects() {
     [],
   )
   useEffect(() => () => bloom.dispose(), [bloom])
+  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
   useFrame((state) => {
     const { width: W, height: H } = state.size
     const c = bus.view
     if (!c.ready || c.size < 1) return
     const lens = config.lens
-    const blur = config.cube.tiltShift * Math.min(1, c.size / LENS_SIZE) * state.viewport.dpr
+    const dpr = state.viewport.dpr
+    const blur = config.cube.tiltShift * Math.min(1, c.size / LENS_SIZE) * dpr
+    // (the intro: the cube blurs in, from a blur all over it to the lens's own; see Loader)
+    const intro = config.intro
+    const since = bus.cubeAt ? clamp01((performance.now() - bus.cubeAt) / Math.max(1, intro.cubeBlurMs)) : 0
+    const veil = reduced ? 0 : (1 - since) * (1 - since) * intro.cubeBlur * Math.min(1, c.size / LENS_SIZE) * dpr
     tilt.set(
       [c.x / W, 1 - c.y / H],
       [c.size / W, c.size / H],
@@ -248,6 +255,7 @@ function Effects() {
       Math.max(0.01, lens.ramp),
       blur,
       [Math.max(0, lens.reach), Math.max(0.01, lens.edge)],
+      veil,
     )
     bloom.intensity = config.cube.coreBloom
     bloom.mipmapBlurPass.radius = config.cube.coreBloomRadius
@@ -292,8 +300,15 @@ function hasWebGL() {
 export default function Scene() {
   const [root] = useState(() => document.getElementById('root')!)
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 1.6))
-  const [visible, setVisible] = useState(false)
+  const [rendered, setRendered] = useState(false)
   const [webgl] = useState(hasWebGL)
+  // it fades in once it has rendered and the intro has got to the cube (the loader's cube is at rest, breaking up
+  // over it), the cube blurring in as it does (see Effects)
+  const shown = useUI((s) => s.intro !== 'loading')
+  const visible = rendered && shown
+  useEffect(() => {
+    if (visible) bus.cubeAt = performance.now()
+  }, [visible])
   useEffect(() => {
     if (!webgl) {
       document.documentElement.setAttribute('data-no-webgl', '')
@@ -324,10 +339,11 @@ export default function Scene() {
         <PixelField />
         <Studio />
         <VoxelCube />
+        <CubePixels />
         <Effects />
         <FirstFrames
           onReady={() => {
-            setVisible(true)
+            setRendered(true)
             reportLoad('scene', 1)
           }}
         />

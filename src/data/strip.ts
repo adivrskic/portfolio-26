@@ -3,7 +3,7 @@ import sprite from './pixels.generated.json'
 /**
  * Every project's picture, small, in one strip (one under another, in `slugs`' order: see `npm run images`), as
  * pixels. Fetched and decoded once, as soon as the page starts (index.html asks for the file before any script
- * runs): the first pixels are drawn from it, and then the field (see FirstPixels, and smallPictures in the scene).
+ * runs): the pixel field is drawn from it (see smallPictures in the scene).
  */
 export type Strip = { data: Uint8ClampedArray; w: number; h: number; slugs: string[] }
 

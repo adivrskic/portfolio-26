@@ -5,7 +5,6 @@ import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { bus, useUI, type Morph, type Rect } from '../state/store'
 import { useChat } from '../state/chat'
-import { SCENE_FADE_MS, sceneAt } from '../state/loading'
 import { isDark } from '../state/theme'
 import { blockSize, BREAKPOINT, clamp01, columnRide, FIELD_START, fieldGrid, fieldSpread, hash, mix, shedBand, shedRate, smooth } from '../data/field'
 import { fullPicture, smallPictures, smallPicturesNow, THUMB } from './pictures'
@@ -87,6 +86,8 @@ const vertexShader = /* glsl */ `
   uniform vec4 uThin;
   uniform vec3 uShed;
   uniform vec2 uShedBand;
+  uniform float uBlur;
+  uniform vec3 uGone;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -188,6 +189,24 @@ const vertexShader = /* glsl */ `
     // (past the end of a picture is nothing, until the next one)
     if (row > uGrid.y - 0.5) size = 0.0;
 
+    // moving on, the field breaks up where it is: the outermost blocks first (and a little at random), each
+    // drifting out from the cube, a little off straight out, shrinking and fading as it goes; and it gathers again
+    // the same way, backwards, so the middle first (uGone: how far, how far they drift, in blocks, and how much
+    // one after another rather than all at once)
+    vec2 leave = vec2(0.0);
+    if (uGone.x > 0.001) {
+      vec2 fromCube = home - uCube.xy;
+      float spot = mix(length(fromCube / max(uSpread.zw, vec2(1.0))), out_ / max(level, 0.05), uDisc);
+      float order = mix(fract(aRand.w * 7.31 + aRand.z * 3.17), 1.0 - clamp(spot, 0.0, 1.0), 0.65);
+      float gone = mix(uGone.x, smoothstep(order * 0.6, order * 0.6 + 0.4, uGone.x), uGone.z);
+      size *= 1.0 - 0.55 * gone * uGone.z;
+      float bend = (aRand.y - 0.5) * 0.7;
+      vec2 way = fromCube / max(length(fromCube), 1.0);
+      way = vec2(way.x * cos(bend) - way.y * sin(bend), way.x * sin(bend) + way.y * cos(bend));
+      leave = way * gone * (0.4 + 0.6 * gone) * uGone.y;
+      vFade *= 1.0 - gone;
+    }
+
     vec2 px = cell * size;
     if (px.x < 0.35) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
@@ -211,12 +230,13 @@ const vertexShader = /* glsl */ `
       way = vec2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
       move += way * life * (1.5 - 0.5 * life) * uShed.z * shed * min(cell.x, cell.y) * smoothstep(0.0, 1.0, thin);
     }
-    vec2 p = home + move * calm + stream * min(cell.x, cell.y);
+    vec2 p = home + move * calm + (stream + leave) * min(cell.x, cell.y);
 
     // the quad: the block and a pixel round it for its soft edge (sharp, the tiles overlap by a hair instead,
     // so no line shows between them)
     float bleed = mix(1.0, 0.35, step(0.5, sharp));
-    vec2 quad = px + bleed * 2.0;
+    // (and blurred, as it first comes in, room for the blur)
+    vec2 quad = px + (bleed + uBlur) * 2.0;
     vec2 corner = vec2(position.x, -position.y);
     vec2 page = p + corner * quad;
     vLocal = corner * quad / px + 0.5;
@@ -257,6 +277,7 @@ const fragmentShader = /* glsl */ `
   uniform float uClip;
   uniform float uCorner;
   uniform vec4 uPage;
+  uniform float uBlur;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -291,7 +312,7 @@ const fragmentShader = /* glsl */ `
     float a = 1.0;
     if (vSharp < 0.995) {
       float r = uRound * min(vSize.x, vSize.y) * 0.5 * (1.0 - smoothstep(0.1, 0.5, vSharp));
-      float edge = 1.0 - smoothstep(-0.55, 0.55, box((vLocal - 0.5) * vSize, vSize * 0.5, r));
+      float edge = 1.0 - smoothstep(-0.55 - uBlur, 0.55 + uBlur, box((vLocal - 0.5) * vSize, vSize * 0.5, r));
       // (met by its neighbours, it has no edge of its own)
       a = mix(edge, 1.0, smoothstep(0.5, 0.65, vSharp));
     }
@@ -480,6 +501,8 @@ export function PixelField() {
           uShed: { value: new THREE.Vector3() },
           uShedBand: { value: new THREE.Vector2(0, 1) },
           uPage: { value: new THREE.Vector4() },
+          uBlur: { value: 0 },
+          uGone: { value: new THREE.Vector3() },
         },
       }),
     [],
@@ -500,9 +523,6 @@ export function PixelField() {
     lens: { x: 0, y: 0, r: 0 },
     beats: [] as Beat[],
     nextBeat: FIELD_START + 0.4,
-    /** it took over from the first pixels (see FirstPixels), and how far its clock has come up to speed since */
-    joined: false,
-    pace: 1,
     /** the flight under way, and how many frames longer a landed one is drawn (until its page's own picture
      *  is over it) */
     flight: null as Morph | null,
@@ -511,6 +531,12 @@ export function PixelField() {
     mode: 'field' as 'field' | 'card',
     /** the page the card was last on (a flight off it starts out keeping to it) */
     page: { top: 0, bottom: 0, fade: 64 },
+    /** what it is laid out as (the home page's field, or a panel's round), the cube's spot it is laid round, and
+     *  how far it has broken up moving on from one to the other (`going` while it breaks up: see config.pixels) */
+    layout: 'home' as 'home' | 'disc',
+    spot: { x: 0, y: 0, base: 0 },
+    away: 0,
+    going: false,
     /** the chat's particles: how much, which way, how fast, and their clock */
     flow: 0,
     flowDir: 0,
@@ -570,14 +596,9 @@ export function PixelField() {
       s.level.fill(0)
     }
     if (slot) s.page = slot.page
-    const wanted = (ui.ready || bus.firstPixels) && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
-    // taking over from the first pixels: all of it at once, where they are, its clock held where theirs stopped
-    // until the scene has faded in over them
-    if (bus.firstPixels && !s.joined && !flight && !onProject && !ui.panel) {
-      s.joined = true
-      s.vis = 1
-      s.pace = 0
-    }
+    // (it comes in after the cube, as the intro has it: see Loader)
+    const begun = ui.intro === 'field' || ui.intro === 'done'
+    const wanted = begun && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
     if (flight) s.vis = 1
     else if (onProject && s.hold > 0) {
       // landed: drawn a few frames longer, until its page's own picture is surely over it
@@ -606,12 +627,8 @@ export function PixelField() {
     const shown = pinned >= 0 ? pinned : ui.active
     const big = ui.ready && shown >= 0 ? fullPicture(PROJECTS[shown], gl) : null
     if (!m.visible) return
-    bus.fieldIn = true
 
-    // (coming up to speed over a second and a half, once the scene is in over the first pixels)
-    const since = sceneAt()
-    if (s.pace < 1 && since !== null && performance.now() - since > SCENE_FADE_MS) s.pace = Math.min(1, s.pace + dt / 1.5)
-    if (!reduced) s.time += dt * cfg.speed * s.pace * s.pace * (3 - 2 * s.pace)
+    if (!reduced) s.time += dt * cfg.speed
     const T = s.time
 
     // ---- the grid it is laid on: the field's, or a card's own, its blocks as big as the field's
@@ -623,9 +640,35 @@ export function PixelField() {
     // ---- how far a project has opened, and where the field is
     const k = flight ? clamp01(bus.flight) : 0
     const open = flight ? (flight.dir === 'open' ? k : 1 - k) : 0
-    s.disc = THREE.MathUtils.damp(s.disc, ui.panel && !onProject ? 1 : 0, 3.4, dt)
-    const disc = s.disc * s.disc * (3 - 2 * s.disc)
-    const cube = bus.view
+    // ---- moving on: it doesn't follow the cube, it breaks up where it is and gathers again round the cube where
+    // that has gone, once it is there (out of sight, flying or on a card, it is simply laid out as it is wanted;
+    // out of sight with the page in, it gathers as it comes back)
+    const want = ui.panel && !onProject ? 'disc' : 'home'
+    const moving = bus.pixelate.phase === 'out'
+    if (flight || slot || s.vis < 0.01) {
+      if (!flight && want !== s.layout) {
+        s.layout = want
+        s.away = ui.ready && !slot ? 1 : 0
+      }
+      if (flight || slot) s.away = 0
+      s.going = false
+    } else if (!s.going && (want !== s.layout || moving)) s.going = true
+    if (s.going) {
+      s.away = Math.min(1, s.away + dt / Math.max(0.05, reduced ? 0.2 : cfg.leave))
+      if (s.away >= 1 && !moving) {
+        s.layout = want
+        s.going = false
+      }
+    } else if (!moving) s.away = Math.max(0, s.away - dt / Math.max(0.05, reduced ? 0.25 : cfg.gather))
+    // (round the cube's spot as it was, while it breaks up and until the cube is where it goes)
+    if (!s.going && !(moving && s.away > 0)) {
+      s.spot.x = bus.view.x
+      s.spot.y = bus.view.y
+      s.spot.base = bus.view.base
+    }
+    s.disc = s.layout === 'disc' ? 1 : 0
+    const disc = s.disc
+    const cube = s.spot
     let rect = slot ? slot.rect : bus.field
     if (disc > 0.001 && !slot) {
       // (the same grid, so its blocks stay square: the round is cut out of the middle of it)
@@ -794,6 +837,11 @@ export function PixelField() {
     // (a card keeps to its page; a flight off one lets go of it as it sets off)
     uu.uPage.value.set(s.page.top, s.page.bottom, s.page.fade, slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
     uu.uLight.value = cfg.light
+    uu.uGone.value.set(s.away, reduced ? 0 : cfg.leaveDrift, reduced ? 0 : 1)
+    // (as it first comes in, its blocks blur in: see Loader)
+    const intro = config.intro
+    const since = bus.fieldAt ? clamp01((performance.now() - bus.fieldAt) / Math.max(1, intro.fieldBlurMs)) : 0
+    uu.uBlur.value = reduced ? 0 : (1 - since) * (1 - since) * intro.fieldBlur
     uu.uAlpha.value = smooth(0, 0.12, s.vis) * (slot ? slot.alpha : 1)
     // in flight, it takes on the frame's corners (a card has none, and keeps to its box)
     const corner = flight ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hero-round')) || 0 : 0

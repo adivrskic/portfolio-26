@@ -1,11 +1,13 @@
+import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { dirname, join } from 'node:path'
-import { defineConfig, loadEnv, searchForWorkspaceRoot, type Connect, type Plugin } from 'vite'
+import { defineConfig, loadEnv, searchForWorkspaceRoot, transformWithEsbuild, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import chat from './netlify/functions/chat.js'
 import contact from './netlify/functions/contact.js'
+import { config } from './src/config'
 import sprite from './src/data/pixels.generated.json'
 import { PROJECTS } from './src/data/projects'
 import { SITE } from './src/data/site'
@@ -13,7 +15,7 @@ import { SITE } from './src/data/site'
 const root = process.cwd()
 
 export default defineConfig({
-  plugins: [react(), functions(), preloadStrip(), seoHead(), seoFiles()],
+  plugins: [react(), functions(), bootScript(), preloadStrip(), seoHead(), seoFiles()],
   server: {
     port: 5173,
     host: true,
@@ -48,10 +50,53 @@ function packageOf(id: string) {
   return scope.startsWith('@') ? `${scope}/${name}` : scope
 }
 
+/**
+ * The loader's pixel cube (src/boot/boot.ts) and the canvas it draws on. The script is small and stands alone, asked
+ * for ahead of the site's own code and run as soon as the page has been read, so the cube is there long before the
+ * page's code is (that waits for React, and the scene for the 3D libraries). In the build it is one minified file
+ * named by its contents (the site's policy allows only scripts from files); in dev, Vite serves it as it is. The
+ * cube's numbers come from config, on the canvas.
+ */
+function bootScript(): Plugin {
+  let dev = true
+  let src = '/src/boot/boot.ts'
+  const c = config.cube
+  // (as the cube first appears: its tilt with the sway it starts with, see VoxelCube; its side, 2 of its units,
+  // against SILHOUETTE there)
+  const numbers = JSON.stringify({
+    yaw: c.yaw,
+    pitch: +(c.pitch + Math.sin(1.2) * 0.05 * c.sway).toFixed(4),
+    side: +((2 * c.size) / 3.25).toFixed(4),
+    gap: config.pixels.gap,
+    round: config.pixels.rounding,
+  })
+  return {
+    name: 'site-boot',
+    configResolved(resolved) {
+      dev = resolved.command === 'serve'
+    },
+    async buildStart() {
+      if (dev) return
+      const code = await readFile(join(root, 'src/boot/boot.ts'), 'utf8')
+      const { code: js } = await transformWithEsbuild(code, 'boot.ts', { loader: 'ts', format: 'iife', minify: true, target: 'es2020' })
+      const fileName = `assets/boot-${createHash('sha256').update(js).digest('hex').slice(0, 8)}.js`
+      this.emitFile({ type: 'asset', fileName, source: js })
+      src = `/${fileName}`
+    },
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html
+          // (before the site's own script, so it runs first)
+          .replace('<script type="module"', `<script ${dev ? 'type="module"' : 'defer'} src="${src}"></script>\n    <script type="module"`)
+          .replace('<body>', `<body>\n    <canvas class="boot" aria-hidden="true" data-cube='${numbers}'></canvas>`),
+    },
+  }
+}
+
 /** the projects' pictures in one small strip, asked for as the home page starts, before any script runs (but
- *  after the page's own code, which draws them): its first pixels are drawn from it before the 3D scene is in
- *  (see FirstPixels). Only the home page asks for it like this (see seoFiles): elsewhere it would hold up the
- *  page's own picture */
+ *  after the page's own code): the pixel field is drawn from it. Only the home page asks for it like this (see
+ *  seoFiles): elsewhere it would hold up the page's own picture */
 const STRIP_PRELOAD = `<link rel="preload" as="image" href="${sprite.src}" fetchpriority="high" />`
 function preloadStrip(): Plugin {
   return {

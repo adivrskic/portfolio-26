@@ -34,7 +34,7 @@ function smallFrom({ data: strip, w, h, slugs }: Strip) {
   return tex
 }
 
-/** every picture, small, if the strip is in (it usually is by the time the scene is: see FirstPixels) */
+/** every picture, small, if the strip is in (it usually is by the time the scene is: the page asks for it first) */
 export function smallPicturesNow() {
   const strip = small ? null : stripNow()
   if (strip) small = smallFrom(strip)
