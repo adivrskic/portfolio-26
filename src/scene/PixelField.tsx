@@ -4,26 +4,26 @@ import * as THREE from 'three'
 import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { bus, useUI, type Morph, type Rect } from '../state/store'
-import { useChat } from '../state/chat'
 import { isDark } from '../state/theme'
-import { blockSize, BREAKPOINT, clamp01, columnRide, FIELD_START, fieldGrid, fieldSpread, hash, mix, shedBand, shedRate, smooth } from '../data/field'
+import { blockSize, clamp01, columnRide, FIELD_START, fieldGrid, fieldSpread, hash, mix, shedBand, shedRate, smooth } from '../data/field'
 import { fullPicture, smallPictures, smallPicturesNow, THUMB } from './pictures'
 
 /**
- * The field behind the cube: the picture of the project in focus, as small blocks. On the home page they
- * gather round the cube, thick round it and fewer, smaller and fainter further out, until there are none; on
- * About, Contact and the chat they draw in to a small round beside the text. Each column of blocks rides up
- * and down in slow waves and is a bar of an equalizer (beats ripple along them), its ends jumping up and
- * falling back like a meter where they show: at the edge of a panel's round, and on a next-project card. The
- * blocks swell, drift, and keep clear of the cube. Scrolling the gallery rolls the columns, out of step, on to
- * the next project's picture.
+ * The field behind the cube: the picture of the project in focus, as small blocks. They gather round the cube,
+ * thick round it and fewer, smaller and fainter further out, until there are none, and towards that edge they come
+ * loose as particles, each drifting out and fading, then coming back where it was. On the home page they gather
+ * round the cube in the middle of the page, and on About, Contact and the chat round it beside the text. The
+ * blocks swell, drift, ride up and down in slow waves (beats ripple along them), and keep clear of the cube. Moving
+ * on to another project, the field draws back into the cube, blurring, and comes out of it again with that
+ * project's picture, blurring in, the way it first came in. On a next-project card the blocks stand in columns like
+ * an equalizer's bars, their ends jumping up and falling back like a meter.
  *
- * Every block is a window on to its own small part of the picture, shown as one flat colour. Where the field
- * is sharp (a round under the pointer, and everywhere once a project is opened) the block settles into its
- * place, grows until it meets its neighbours, and shows that part in finer and finer steps, 2×2, 4×4, 8×8,
- * until it is the picture itself. Opening a project is that round growing from the click to cover the field
- * while the field settles into the frame at the top of the project's page, where the page's own picture takes
- * over (see Morph); closing one is the same, backwards.
+ * Every block is a window on to its own small part of the picture, shown as one flat colour. Under the pointer the
+ * blocks split into smaller ones, each a smaller part of the picture, more of them nearer it, and fill in where the
+ * field has thinned out. Opening a project, the field turns sharp from the click out: each block settles into its
+ * place, grows until it meets its neighbours, and shows its part in finer and finer steps, 2×2, 4×4, 8×8, until it
+ * is the picture itself, while the field settles into the frame at the top of the project's page, where the page's
+ * own picture takes over (see Morph). Closing one is the same, backwards.
  */
 
 const COUNT = PROJECTS.length
@@ -51,6 +51,17 @@ function cardSlot(slug: string, H: number) {
   }
 }
 
+/** a block's colour from the picture's: more saturated, a touch more contrast, and whites dimmed (uTone) */
+const TONE = /* glsl */ `
+  vec3 tone(vec3 c) {
+    float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
+    c = max(vec3(0.0), mix(vec3(luma), c, uTone.x));
+    c = max(vec3(0.0), (c - 0.18) * uTone.y + 0.18);
+    // (a white wall of them would be lost on a white page)
+    return c * mix(1.0, uTone.z, smoothstep(0.3, 1.0, luma));
+  }
+`
+
 const vertexShader = /* glsl */ `
   attribute vec2 aCell;
   attribute vec4 aRand;
@@ -63,11 +74,12 @@ const vertexShader = /* glsl */ `
   uniform highp sampler2DArray uPix;
   uniform float uPixLod;
   uniform float uBase;
-  uniform float uPeriod;
   uniform float uTime;
   uniform float uMotion;
   uniform vec3 uLens;
   uniform float uLensSoft;
+  uniform float uPeek;
+  uniform float uSplit;
   uniform float uPush;
   uniform vec3 uCube;
   uniform vec3 uClear;
@@ -77,11 +89,8 @@ const vertexShader = /* glsl */ `
   uniform float uRagged;
   uniform float uBreathe;
   uniform float uDrift;
-  uniform float uDisc;
   uniform vec3 uTone;
   uniform float uFocus[${COUNT}];
-  uniform vec4 uFlow;
-  uniform float uFlowHalo;
   uniform vec4 uSpread;
   uniform vec4 uThin;
   uniform vec3 uShed;
@@ -95,79 +104,58 @@ const vertexShader = /* glsl */ `
   varying vec2 vPage;
   varying vec3 vColor;
   varying float vSharp;
+  varying float vSplit;
+  varying float vUnit;
   varying float vLayer;
   varying float vLift;
   varying float vFade;
-
-  const float COUNT = ${COUNT.toFixed(1)};
+  ${TONE}
 
   void main() {
     float c = aCell.x;
-    float j = aCell.y - 1.0; // (one spare row over the top, for a row rolling in)
+    float row = aCell.y;
     // (past the grid in use: a next-project card's is smaller than the field's)
-    if (c > uGrid.x - 0.5) {
+    if (c > uGrid.x - 0.5 || row > uGrid.y - 0.5) {
       gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
       return;
     }
     vec4 column = texelFetch(uColumns, ivec2(int(c), 0), 0);
     float level = column.x; // how tall the column stands, 1 being the whole field
-    float shift = column.y; // how far it has rolled towards the next picture, in rows
-    float ride = column.z;  // how far it rides up or down, in rows
-    float lift = column.w;  // a beat passing
+    float ride = column.y;  // how far it rides up or down, in rows
+    float lift = column.z;  // a beat passing
 
-    // the row of the picture this block shows, the pictures following each other down the column
-    float whole = floor(shift);
-    float belt = j + whole;
-    float turn = floor(belt / uPeriod);
-    float row = belt - turn * uPeriod;
-    vec2 at = vec2((c + 0.5) / uGrid.x, (j - (shift - whole) + 0.5) / uGrid.y);
+    vec2 at = (vec2(c, row) + 0.5) / uGrid;
     vec2 home = uRect.xy + at * uRect.zw;
     vec2 cell = uRect.zw / uGrid;
-    float layer = mod(uBase + turn, COUNT);
+    float layer = uBase;
 
-    // how sharp it is here
+    // how sharp it is here: under the pointer, where the blocks split into smaller ones (peek), or as a project
+    // opens, where they resolve into the picture itself (open)
     float sharp = uLens.z > 0.5 ? 1.0 - smoothstep(uLens.z * (1.0 - uLensSoft), uLens.z, distance(home, uLens.xy)) : 0.0;
+    float peek = sharp * uPeek;
+    float open = sharp - peek;
     float calm = 1.0 - smoothstep(0.0, 0.45, sharp);
 
-    // how far it is from the end of its column (or, drawn in round the cube, from the edge of the round)
+    // how far it is from the end of its column (gathered round the cube, the field's edge is that round's,
+    // thinning out, rather than its columns' ends: see below)
     float across = abs(at.y - 0.5) * 2.0;
-    float out_ = length((at - 0.5) * 2.0 * uRect.zw / min(uRect.z, uRect.w));
-    float room = mix((level - across) * uGrid.y, (level - out_) * min(uGrid.x, uGrid.y), uDisc) * 0.5;
-    // (gathered round the cube on the home page, the field's edge is that round's, thinning out, rather than
-    // its columns' ends: see below)
+    float room = (level - across) * uGrid.y * 0.5;
     room = mix(room, max(room, uEnds + 1.0), uThin.w);
     float in_ = clamp(room / uEnds, 0.0, 1.0);
     float there = clamp(room + 0.5, 0.0, 1.0) * step(aRand.x, 1.0 - uRagged * (1.0 - in_) * (1.0 - in_));
-
-    // the chat: round the cube the blocks come and go as particles, each living a cycle along its ray from the
-    // cube: born small, it grows as it drifts in or out, and fades away. Towards the round's edge more of them
-    // come and go, and further, and a scatter of them reaches past it (uFlow: how much, the clock, which way:
-    // -1 in, 1 out, 0 either, and how far at the edge, in blocks)
-    float pop = 1.0;
-    vec2 stream = vec2(0.0);
-    if (uFlow.x > 0.001) {
-      float life = fract(uFlow.y * (0.55 + 0.9 * aRand.z) + aRand.w);
-      float way = mix(aRand.y < 0.5 ? -1.0 : 1.0, uFlow.z < 0.0 ? -1.0 : 1.0, abs(uFlow.z));
-      float rim = smoothstep(0.55, 1.05, out_ / max(level, 0.05));
-      float scatter = (1.0 - smoothstep(0.0, uFlowHalo, -room)) * step(room, 0.0) * step(aRand.x, 0.45);
-      there = max(there, scatter * uFlow.x);
-      pop = mix(1.0, pow(sin(3.14159 * life), 0.45), uFlow.x * mix(0.12, 1.0, rim));
-      vec2 off = (at - 0.5) * uRect.zw;
-      stream = off / max(length(off), 1.0) * (life - 0.5) * mix(0.35, uFlow.w, rim) * way * uFlow.x;
-    }
 
     // the blocks swell and shrink as slow waves pass, and keep off the cube
     float wave = 0.5 + 0.5 * sin(c * 0.21 + row * 0.13 - uTime * 1.7 + 1.9 * sin(row * 0.09 - c * 0.06 + uTime * 0.8));
     float q = distance(home, uCube.xy) / max(uCube.z, 1.0);
     float off = smoothstep(uClear.x, uClear.x + uClear.y, q);
-    float size = there * mix(room < 0.0 ? mix(uEndSize, 0.62, uFlow.x) : uEndSize, 1.0, in_) * (1.0 - uBreathe * uMotion * wave * (0.6 + 0.4 * aRand.y)) * pop;
+    float size = there * mix(uEndSize, 1.0, in_) * (1.0 - uBreathe * uMotion * wave * (0.6 + 0.4 * aRand.y));
     size *= mix(uClear.z, 1.0, off);
 
-    // on the home page the field gathers round the cube: further out its blocks are fewer, smaller and
-    // fainter, until there are none (uSpread: the cube's middle, and how far the field reaches across and up
-    // and down; uThin: where it starts to thin, as a share of that, how small the blocks get at the edge, how
-    // soon they fade, and how much of this applies). Each block has its own place in the thinning (aOwn), so
-    // they go one by one rather than all at once
+    // round the cube the field gathers: further out its blocks are fewer, smaller and fainter, until there are
+    // none (uSpread: the cube's middle, and how far the field reaches across and up and down; uThin: where it
+    // starts to thin, as a share of that, how small the blocks get at the edge, how soon they fade, and how much
+    // of this applies). Each block has its own place in the thinning (aOwn), so they go one by one rather than
+    // all at once. Under the pointer it fills in again
     float thin = 0.0;
     // Towards the edge they come loose as particles: each in turn drifts out from the cube, shrinking and fading
     // as it goes until it is gone, then fades in again where it was. Their own fading stands in for some of the
@@ -177,6 +165,7 @@ const vertexShader = /* glsl */ `
     float life = 0.0;
     if (uThin.w > 0.001) {
       thin = smoothstep(uThin.x, 1.0, length((home - uSpread.xy) / max(uSpread.zw, vec2(1.0)))) * uThin.w;
+      thin *= 1.0 - smoothstep(0.0, 0.5, peek);
       size *= (1.0 - smoothstep(aOwn - 0.06, aOwn + 0.06, thin * 1.06)) * mix(1.0, uThin.y, thin);
       shed = smoothstep(uShedBand.x, uShedBand.y, thin) * uShed.x;
       life = fract(uTime * uShed.y * (0.6 + 0.8 * aRand.z) + aRand.w);
@@ -185,9 +174,17 @@ const vertexShader = /* glsl */ `
     float alive = smoothstep(0.0, 0.15, life) * (1.0 - smoothstep(0.15, 1.0, life));
     size *= mix(1.0, 0.4 + 0.6 * alive, shed);
     vFade = pow(1.0 - thin, uThin.z * mix(1.0, 0.5, shed)) * mix(1.0, alive, shed * (1.0 - smoothstep(0.0, 0.5, sharp)));
-    size = mix(size * (1.0 - uGap), 1.0, smoothstep(0.0, 0.5, sharp));
-    // (past the end of a picture is nothing, until the next one)
-    if (row > uGrid.y - 0.5) size = 0.0;
+    // its size with the gap round it: under the pointer, the field's own (so the smaller blocks it splits into
+    // are even); and as a project opens, growing to meet its neighbours
+    float unit = mix(size * (1.0 - uGap), 1.0 - uGap, smoothstep(0.0, 0.5, peek));
+    size = mix(unit, 1.0, smoothstep(0.0, 0.5, open));
+    // under the pointer it splits into smaller blocks, this many across, more nearer it (a little past a whole
+    // number as it gives way to the next): its quad is then the whole of its cell, and each smaller block this
+    // share of its own (vUnit)
+    float split = 1.0 + smoothstep(0.0, 1.0, peek) * max(uSplit - 1.0, 0.0);
+    if (split > 1.001) size = 1.0;
+    vSplit = split;
+    vUnit = unit;
 
     // moving on, the field breaks up where it is: the outermost blocks first (and a little at random), each
     // drifting out from the cube, a little off straight out, shrinking and fading as it goes; and it gathers again
@@ -196,7 +193,7 @@ const vertexShader = /* glsl */ `
     vec2 leave = vec2(0.0);
     if (uGone.x > 0.001) {
       vec2 fromCube = home - uCube.xy;
-      float spot = mix(length(fromCube / max(uSpread.zw, vec2(1.0))), out_ / max(level, 0.05), uDisc);
+      float spot = length(fromCube / max(uSpread.zw, vec2(1.0)));
       float order = mix(fract(aRand.w * 7.31 + aRand.z * 3.17), 1.0 - clamp(spot, 0.0, 1.0), 0.65);
       float gone = mix(uGone.x, smoothstep(order * 0.6, order * 0.6 + 0.4, uGone.x), uGone.z);
       size *= 1.0 - 0.55 * gone * uGone.z;
@@ -230,11 +227,11 @@ const vertexShader = /* glsl */ `
       way = vec2(way.x * cos(turn) - way.y * sin(turn), way.x * sin(turn) + way.y * cos(turn));
       move += way * life * (1.5 - 0.5 * life) * uShed.z * shed * min(cell.x, cell.y) * smoothstep(0.0, 1.0, thin);
     }
-    vec2 p = home + move * calm + (stream + leave) * min(cell.x, cell.y);
+    vec2 p = home + move * calm + leave * min(cell.x, cell.y);
 
-    // the quad: the block and a pixel round it for its soft edge (sharp, the tiles overlap by a hair instead,
+    // the quad: the block and a pixel round it for its soft edge (resolving, the tiles overlap by a hair instead,
     // so no line shows between them)
-    float bleed = mix(1.0, 0.35, step(0.5, sharp));
+    float bleed = mix(1.0, 0.35, step(0.5, open));
     // (and blurred, as it first comes in, room for the blur)
     vec2 quad = px + (bleed + uBlur) * 2.0;
     vec2 corner = vec2(position.x, -position.y);
@@ -242,7 +239,7 @@ const vertexShader = /* glsl */ `
     vLocal = corner * quad / px + 0.5;
     vSize = px;
     vPage = page;
-    vSharp = sharp;
+    vSharp = open;
     vLayer = layer;
     vLift = lift * calm;
     vUvSize = uCover / uGrid;
@@ -251,12 +248,7 @@ const vertexShader = /* glsl */ `
     vUv0 = (vec2(c / uGrid.x, row / uGrid.y) - 0.5) * uCover + heart;
 
     // its one colour
-    vec3 flat_ = textureLod(uPix, vec3(vUv0 + 0.5 * vUvSize, layer), uPixLod).rgb;
-    float luma = dot(flat_, vec3(0.2126, 0.7152, 0.0722));
-    flat_ = max(vec3(0.0), mix(vec3(luma), flat_, uTone.x));
-    flat_ = max(vec3(0.0), (flat_ - 0.18) * uTone.y + 0.18);
-    // (a white wall of them would be lost on a white page)
-    vColor = flat_ * mix(1.0, uTone.z, smoothstep(0.3, 1.0, luma));
+    vColor = tone(textureLod(uPix, vec3(vUv0 + 0.5 * vUvSize, layer), uPixLod).rgb);
 
     gl_Position = vec4(page.x / uView.x * 2.0 - 1.0, 1.0 - page.y / uView.y * 2.0, 0.9995, 1.0);
   }
@@ -278,6 +270,7 @@ const fragmentShader = /* glsl */ `
   uniform float uCorner;
   uniform vec4 uPage;
   uniform float uBlur;
+  uniform vec3 uTone;
   varying vec2 vLocal;
   varying vec2 vSize;
   varying vec2 vUv0;
@@ -285,9 +278,12 @@ const fragmentShader = /* glsl */ `
   varying vec2 vPage;
   varying vec3 vColor;
   varying float vSharp;
+  varying float vSplit;
+  varying float vUnit;
   varying float vLayer;
   varying float vLift;
   varying float vFade;
+  ${TONE}
 
   float box(vec2 p, vec2 b, float r) {
     vec2 q = abs(p) - b + r;
@@ -308,9 +304,36 @@ const fragmentShader = /* glsl */ `
     return look(uv, max(0.0, log2(max(texels, 1.0))));
   }
 
+  // the block split into k by k smaller ones, each its own part of the picture as one colour, with the field's gap
+  // and corners and its own light along its top: the colour here and how much of this point it covers
+  // (premultiplied, so two of them mix evenly)
+  vec4 split(float k) {
+    vec2 g = vLocal * k;
+    vec2 f = g - clamp(floor(g), 0.0, k - 1.0) - 0.5;
+    float s = min(vSize.x, vSize.y) / k;
+    float h = 0.5 * vUnit;
+    float cover = 1.0 - smoothstep(-0.55 - uBlur, 0.55 + uBlur, box(f * s, vec2(h * s), uRound * h * s));
+    vec3 col = k < 1.5 ? vColor : tone(stepped(k));
+    col *= 1.0 + uLight * (-f.y / max(h, 0.01)) * uMotion;
+    return vec4(col * cover, cover);
+  }
+
   void main() {
     float a = 1.0;
-    if (vSharp < 0.995) {
+    vec3 col = vColor;
+    // (how much of the light along its top it has, and of a beat passing: none once it resolves)
+    float calm = 1.0 - smoothstep(0.0, 0.5, vSharp);
+    bool apart = vSplit > 1.001;
+    if (apart) {
+      // under the pointer, split into smaller blocks (one number of them giving way quickly to the next)
+      float k = floor(vSplit);
+      vec4 part = split(k);
+      float t = smoothstep(0.42, 0.58, vSplit - k);
+      if (t > 0.0) part = mix(part, split(k + 1.0), t);
+      a = part.a;
+      col = part.a > 0.0 ? part.rgb / part.a : vColor;
+      calm = 0.0;
+    } else if (vSharp < 0.995) {
       float r = uRound * min(vSize.x, vSize.y) * 0.5 * (1.0 - smoothstep(0.1, 0.5, vSharp));
       float edge = 1.0 - smoothstep(-0.55 - uBlur, 0.55 + uBlur, box((vLocal - 0.5) * vSize, vSize * 0.5, r));
       // (met by its neighbours, it has no edge of its own)
@@ -330,8 +353,7 @@ const fragmentShader = /* glsl */ `
     a *= uAlpha * vFade;
     if (a < 0.004) discard;
 
-    vec3 col = vColor;
-    if (vSharp > 0.03) {
+    if (vSharp > 0.03 && !apart) {
       // finer and finer, a doubling at a time, each giving way quickly to the next
       float d = smoothstep(0.03, 0.97, vSharp) * uSteps;
       float n = floor(d);
@@ -341,7 +363,6 @@ const fragmentShader = /* glsl */ `
       col = fine;
     }
     // a faint light along the top edge, like the big cube's blocks, and a little more as a beat passes
-    float calm = 1.0 - smoothstep(0.0, 0.5, vSharp);
     col *= 1.0 + calm * (uLight * (0.5 - vLocal.y) * 2.0 * uMotion + vLift);
     gl_FragColor = vec4(min(col, vec3(1.0)), a);
     #include <colorspace_fragment>
@@ -350,7 +371,6 @@ const fragmentShader = /* glsl */ `
 
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const mixRect = (a: Rect, b: Rect, t: number): Rect => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) })
-const mod = (a: number, n: number) => ((a % n) + n) % n
 
 const rectOf = (el: Element): Rect => {
   const r = el.getBoundingClientRect()
@@ -409,14 +429,13 @@ export function PixelField() {
     const g = new THREE.InstancedBufferGeometry()
     g.index = base.index
     g.setAttribute('position', base.getAttribute('position'))
-    const tall = rows + 2
-    const n = cols * tall
+    const n = cols * rows
     const cell = new Float32Array(n * 2)
     const rand = new Float32Array(n * 4)
     const own = new Float32Array(n)
     let i = 0
     for (let c = 0; c < cols; c++)
-      for (let r = 0; r < tall; r++, i++) {
+      for (let r = 0; r < rows; r++, i++) {
         cell[i * 2] = c
         cell[i * 2 + 1] = r
         for (let k = 0; k < 4; k++) rand[i * 4 + k] = hash(c, r, k + 1)
@@ -431,7 +450,7 @@ export function PixelField() {
   }, [cols, rows])
   useEffect(() => () => geometry.dispose(), [geometry])
 
-  // what each column is doing (its height, roll, ride and beat), read by the vertex shader
+  // what each column is doing (its height, ride and beat), read by the vertex shader
   const columns = useMemo(() => {
     const tex = new THREE.DataTexture(new Float32Array(cols * 4), cols, 1, THREE.RGBAFormat, THREE.FloatType)
     tex.magFilter = THREE.NearestFilter
@@ -467,11 +486,12 @@ export function PixelField() {
           uPix: { value: null as THREE.Texture | null },
           uPixLod: { value: 0 },
           uBase: { value: 0 },
-          uPeriod: { value: 1 },
           uTime: { value: 0 },
           uMotion: { value: 1 },
           uLens: { value: new THREE.Vector3(-9999, -9999, 0) },
           uLensSoft: { value: 0.8 },
+          uPeek: { value: 1 },
+          uSplit: { value: 4 },
           uPush: { value: 0 },
           uCube: { value: new THREE.Vector3() },
           uClear: { value: new THREE.Vector3(0.4, 0.5, 0.1) },
@@ -481,7 +501,6 @@ export function PixelField() {
           uRagged: { value: 0.5 },
           uBreathe: { value: 0.3 },
           uDrift: { value: 0.2 },
-          uDisc: { value: 0 },
           uTone: { value: new THREE.Vector3(1, 1, 1) },
           uFocus: { value: PROJECTS.map((p) => p.picture.focus ?? 0.5) },
           uFull: { value: null as THREE.Texture | null },
@@ -494,8 +513,6 @@ export function PixelField() {
           uAlpha: { value: 1 },
           uClip: { value: 0 },
           uCorner: { value: 0 },
-          uFlow: { value: new THREE.Vector4() },
-          uFlowHalo: { value: 6 },
           uSpread: { value: new THREE.Vector4(0, 0, 1, 1) },
           uThin: { value: new THREE.Vector4(0, 1, 1, 0) },
           uShed: { value: new THREE.Vector3() },
@@ -512,13 +529,14 @@ export function PixelField() {
 
   const sim = useRef({
     level: new Float32Array(0),
-    delay: new Float32Array(0),
     time: FIELD_START,
-    /** how far it has grown in (0: not there), and drawn in round the cube (1) */
+    /** how far it has grown in (0: not there) */
     vis: 0,
-    disc: 0,
-    /** the gallery's position, as the field shows it */
-    v: Number.NaN,
+    /** the project whose picture it shows; whether it is drawing back into the cube to move on to another (the
+     *  one in focus); and when it began to come out again with that one's, blurring in (ms on the page's clock) */
+    shown: useUI.getState().active,
+    switching: false,
+    blurAt: 0,
     /** the round under the pointer */
     lens: { x: 0, y: 0, r: 0 },
     beats: [] as Beat[],
@@ -531,41 +549,14 @@ export function PixelField() {
     mode: 'field' as 'field' | 'card',
     /** the page the card was last on (a flight off it starts out keeping to it) */
     page: { top: 0, bottom: 0, fade: 64 },
-    /** what it is laid out as (the home page's field, or a panel's round), the cube's spot it is laid round, and
-     *  how far it has broken up moving on from one to the other (`going` while it breaks up: see config.pixels) */
-    layout: 'home' as 'home' | 'disc',
+    /** what it is gathered round (the cube on the home page, or beside a panel's text), the cube's spot, and how
+     *  far it has broken up moving on from one to the other (`going` while it breaks up: see config.pixels) */
+    layout: 'home' as 'home' | 'panel',
     spot: { x: 0, y: 0, base: 0 },
     away: 0,
     going: false,
-    /** the chat's particles: how much, which way, how fast, and their clock */
-    flow: 0,
-    flowDir: 0,
-    flowRate: 0,
-    flowT: 0,
   })
-  if (sim.current.level.length !== cols) {
-    const s = sim.current
-    s.level = new Float32Array(cols)
-    // when each column sets off, rolling: from the middle out, and by chance (neighbours not too far apart)
-    s.delay = new Float32Array(cols)
-    const rough = Array.from({ length: cols + 4 }, (_, i) => hash(i, 7, 3))
-    for (let c = 0; c < cols; c++) {
-      const u = Math.abs((2 * (c + 0.5)) / cols - 1)
-      const r = rough[c] * 0.5 + rough[c + 1] * 0.2 + rough[c + 2] * 0.2 + rough[c + 3] * 0.1
-      s.delay[c] = mix(u, clamp01((r - 0.18) / 0.64), config.pixels.chance)
-    }
-  }
-
-  // a new project in focus sends a beat out from the middle, a little stronger than the field's own
-  useEffect(
-    () =>
-      useUI.subscribe((s, prev) => {
-        if (s.active === prev.active || reduced) return
-        const sm = sim.current
-        sm.beats.push({ t: sm.time, amp: Math.min(0.5, config.pixels.beatStrength * 1.2), at: 0 })
-      }),
-    [reduced],
-  )
+  if (sim.current.level.length !== cols) sim.current.level = new Float32Array(cols)
 
   useFrame((state, delta) => {
     const m = mesh.current
@@ -578,7 +569,7 @@ export function PixelField() {
     const { width: W, height: H } = state.size
     const dpr = state.viewport.dpr
 
-    // ---- where it is: the home page's field (drawn in round the cube on About, Contact and the chat); on a
+    // ---- where it is: round the cube (on the home page, or beside the text of About, Contact and the chat); on a
     // project's page, the next project's card at its foot while that is on screen; or on its way to a
     // project's picture and back. A flight off a card starts out on the card's own grid, as the card was drawn
     const slot = onProject && !flight && ui.ready ? cardSlot(PROJECTS[(ui.active + 1) % COUNT].slug, H) : null
@@ -599,33 +590,42 @@ export function PixelField() {
     // (it comes in after the cube, as the intro has it: see Loader)
     const begun = ui.intro === 'field' || ui.intro === 'done'
     const wanted = begun && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
+    // which picture: a flight's or a card's; or the project in focus, the field drawing back into the cube to move on
+    // to another and coming out of it again with that one's picture, the way it first came in (out of sight, it
+    // simply shows it)
+    const pinned = flight ? PROJECTS.findIndex((p) => p.slug === flight.slug) : slot ? PROJECTS.findIndex((p) => p.slug === slot.slug) : -1
+    if (pinned >= 0) {
+      s.shown = pinned
+      s.switching = false
+    } else if (ui.active !== s.shown) {
+      if (s.vis < 0.01 && !s.switching) s.shown = ui.active
+      else s.switching = true
+    }
     if (flight) s.vis = 1
     else if (onProject && s.hold > 0) {
       // landed: drawn a few frames longer, until its page's own picture is surely over it
       s.hold--
       return
     } else if (onProject && !slot) s.vis = 0
-    else s.vis = THREE.MathUtils.damp(s.vis, wanted ? 1 : 0, wanted ? 2.6 / Math.max(0.2, config.motion.rise) : 5, dt)
+    else if (s.switching) {
+      s.vis = Math.max(0, s.vis - dt / Math.max(0.05, reduced ? 0.2 : cfg.switchOut))
+      if (s.vis <= 0) {
+        // (out again with the one in focus now, blurring in, and a beat from the middle as it comes)
+        s.switching = false
+        s.shown = ui.active
+        s.blurAt = performance.now()
+        if (!reduced) s.beats.push({ t: s.time, amp: Math.min(0.5, cfg.beatStrength * 1.2), at: 0 })
+      }
+    } else s.vis = THREE.MathUtils.damp(s.vis, wanted ? 1 : 0, wanted ? 2.6 / Math.max(0.2, config.motion.rise) : 5, dt)
     m.visible = !!pix && !!frame && bus.cube.ready && s.vis > 0.004
     if (!pix || !frame) return
 
     if (!onProject && !flight) s.hold = 0
 
-    // which picture: a flight's or a card's, still; the gallery's, rolling between them; or, with no gallery, on
-    // to the project in focus. And that one at full size, for the pixels to resolve into (fetched a moment after
-    // the first screen is in, and as each comes into focus)
-    const pinned = flight ? PROJECTS.findIndex((p) => p.slug === flight.slug) : slot ? PROJECTS.findIndex((p) => p.slug === slot.slug) : -1
-    const drum = bus.drum
-    if ((fromCard || slot) && pinned >= 0) s.v = pinned
-    else if (Number.isFinite(drum)) s.v = drum
-    else {
-      const near = Number.isFinite(s.v) ? Math.round(s.v) : ui.active
-      const to = near + (mod(ui.active - near + COUNT / 2, COUNT) - COUNT / 2)
-      s.v = Number.isFinite(s.v) ? THREE.MathUtils.damp(s.v, Math.round(to), 7, dt) : Math.round(to)
-      if (Math.abs(s.v - to) < 0.0015) s.v = Math.round(to)
-    }
-    const shown = pinned >= 0 ? pinned : ui.active
-    const big = ui.ready && shown >= 0 ? fullPicture(PROJECTS[shown], gl) : null
+    // the picture at full size too, for the pixels to resolve into and split into: the one in focus fetched as it
+    // comes into focus, ahead of the field coming out with it, and the one shown kept
+    if (ui.ready && ui.active !== s.shown) fullPicture(PROJECTS[ui.active], gl)
+    const big = ui.ready ? fullPicture(PROJECTS[s.shown], gl) : null
     if (!m.visible) return
 
     if (!reduced) s.time += dt * cfg.speed
@@ -643,7 +643,7 @@ export function PixelField() {
     // ---- moving on: it doesn't follow the cube, it breaks up where it is and gathers again round the cube where
     // that has gone, once it is there (out of sight, flying or on a card, it is simply laid out as it is wanted;
     // out of sight with the page in, it gathers as it comes back)
-    const want = ui.panel && !onProject ? 'disc' : 'home'
+    const want = ui.panel && !onProject ? 'panel' : 'home'
     const moving = bus.pixelate.phase === 'out'
     if (flight || slot || s.vis < 0.01) {
       if (!flight && want !== s.layout) {
@@ -666,17 +666,8 @@ export function PixelField() {
       s.spot.y = bus.view.y
       s.spot.base = bus.view.base
     }
-    s.disc = s.layout === 'disc' ? 1 : 0
-    const disc = s.disc
     const cube = s.spot
     let rect = slot ? slot.rect : bus.field
-    if (disc > 0.001 && !slot) {
-      // (the same grid, so its blocks stay square: the round is cut out of the middle of it)
-      const d = cube.base * (W < BREAKPOINT ? 2.1 : 2.7)
-      const w = cols >= rows ? (d * cols) / rows : d
-      const h = cols >= rows ? d : (d * rows) / cols
-      rect = mixRect(rect, { x: cube.x - w / 2, y: cube.y - h / 2, w, h }, disc)
-    }
     const settle = inOut(clamp01((open - 0.06) / 0.94))
     if (flight) {
       const gallery = rect
@@ -724,10 +715,6 @@ export function PixelField() {
 
     // ---- the columns (a card's stand taller, and shorter towards its sides)
     const data = columns.image.data as Float32Array
-    const base = Math.floor(s.v + 1e-6)
-    const frac = Math.max(0, s.v - base)
-    const period = gr + Math.max(0, Math.round(cfg.rollGap))
-    const stagger = reduced ? 0 : Math.min(0.92, Math.max(0, cfg.stagger))
     if (!reduced && cfg.beats > 0 && T >= s.nextBeat) {
       s.beats.push({ t: T, amp: (0.2 + Math.random() * 0.35) * cfg.beatStrength, at: Math.random() * 1.6 - 0.8 })
       s.nextBeat = T + (0.5 + Math.random() * 0.9) / cfg.beats
@@ -738,12 +725,11 @@ export function PixelField() {
     // (resolving, the pixels settle)
     const loose = 1 - smooth(0, 0.35, open)
 
-    // ---- round the cube: on the home page the field gathers round it, thinning out further away, never past
-    // the field's edges, and further across where the field is wide. It grows out from the cube as it comes
-    // in. (Not on a card; giving way as a project opens, and once the field has mostly drawn in to a panel's
-    // round, which has an edge of its own)
-    const { across, upDown } = fieldSpread(cube.base, bus.field, grown)
-    const gather = card ? 0 : (1 - full) * (1 - smooth(0.5, 1, disc))
+    // ---- round the cube: the field gathers round it, thinning out further away (see fieldSpread). It grows out
+    // from the cube as it comes in, and draws back into it as it goes (fading where it is, for reduced motion).
+    // Not on a card, and giving way as a project opens
+    const { across, upDown } = fieldSpread(cube.base, bus.field, reduced ? 1 : grown, s.layout === 'panel')
+    const gather = card ? 0 : 1 - full
 
     const reach = card ? CARD.reach : cfg.reach
     const taper = card ? CARD.taper : cfg.taper
@@ -770,22 +756,11 @@ export function PixelField() {
       // a quick attack and a slow release, like a meter (a flight sets its own pace)
       const next = flight ? mix(lv, target, flight.dir === 'open' ? Math.max(full, 1 - Math.exp(-dt * 20)) : 1) : lv + (target - lv) * (1 - Math.exp(-dt * (target > lv ? cfg.attack : cfg.release)))
       s.level[c] = next
-      const roll = smooth(0, 1, clamp01((frac - s.delay[c] * stagger) / (1 - stagger)))
       data[c * 4] = next
-      data[c * 4 + 1] = roll * period
-      data[c * 4 + 2] = reduced ? 0 : columnRide(T, u) - beat * 1.6
-      data[c * 4 + 3] = Math.min(0.5, beat * 0.5)
+      data[c * 4 + 1] = reduced ? 0 : columnRide(T, u) - beat * 1.6
+      data[c * 4 + 2] = Math.min(0.5, beat * 0.5)
     }
     columns.needsUpdate = true
-
-    // ---- the chat: round the cube the blocks come and go as particles, streaming both ways at rest, in
-    // towards the cube while Qb thinks, and out as it answers
-    const reply = useChat.getState().reply
-    const chatting = ui.panel === 'chat' && !onProject && !flight && !reduced
-    s.flow = THREE.MathUtils.damp(s.flow, chatting ? 1 : 0, 2.2, dt)
-    s.flowDir = THREE.MathUtils.damp(s.flowDir, reply === null ? 0 : reply === '' ? -1 : 1, 1.6, dt)
-    s.flowRate = THREE.MathUtils.damp(s.flowRate, reply === null ? cfg.flow : reply === '' ? cfg.flowThinking : cfg.flowAnswering, 1.6, dt)
-    s.flowT += dt * s.flowRate
 
     // ---- and all of it to the shader
     const uu = material.uniforms
@@ -800,12 +775,15 @@ export function PixelField() {
     uu.uPix.value = pix
     uu.uPixLod.value = Math.max(0, Math.log2(Math.max((THUMB.w * cx) / gc, (THUMB.h * cy) / gr)) + 0.1)
     uu.uColumns.value = columns
-    uu.uBase.value = mod(base, COUNT)
-    uu.uPeriod.value = period
+    uu.uBase.value = s.shown
     uu.uTime.value = T
     uu.uMotion.value = loose
     uu.uLens.value.set(s.lens.x, s.lens.y, lens)
     uu.uLensSoft.value = Math.min(0.98, Math.max(0.02, soft))
+    // (what is sharp is the pointer's, its blocks splitting into smaller ones, until a project opens and they
+    // resolve into the picture instead)
+    uu.uPeek.value = flight ? 1 - smooth(0, 0.12, open) : 1
+    uu.uSplit.value = Math.max(1, Math.round(cfg.lensSplit))
     uu.uPush.value = cfg.push * Math.min(1, s.lens.r / Math.max(1, cfg.lens)) * (1 - smooth(0, 0.5, open))
     // (its size without the dive back into the page on a move: the field keeps its place)
     uu.uCube.value.set(cube.x, cube.y, cube.base)
@@ -816,32 +794,31 @@ export function PixelField() {
     uu.uRagged.value = cfg.ragged * (1 - full)
     uu.uBreathe.value = reduced ? 0 : cfg.breathe
     uu.uDrift.value = reduced ? 0 : cfg.drift
-    uu.uDisc.value = disc * (1 - smooth(0, 0.3, open))
     uu.uTone.value.set(cfg.saturation, cfg.contrast, isDark() ? cfg.whitesDark : cfg.whites)
     uu.uFull.value = big ?? blank
-    uu.uFullLayer.value = big ? shown : -1
+    uu.uFullLayer.value = big ? s.shown : -1
     const img = big?.image as { width: number; height: number } | undefined
     uu.uFullSize.value.set(img?.width ?? THUMB.w, img?.height ?? THUMB.h)
     // (half a level finer than the texels ask for: the page's own picture, which takes over, is that crisp)
     uu.uFullLod.value = Math.max(0, Math.log2(((img?.width ?? THUMB.w) * cx) / Math.max(1, rect.w * dpr)) - 0.5)
     uu.uSteps.value = Math.max(2, Math.min(6, Math.round(Math.log2((rect.w / gc) * dpr))))
     uu.uRound.value = Math.min(1, Math.max(0, cfg.rounding))
-    uu.uFlow.value.set(s.flow * disc, s.flowT, s.flowDir, Math.max(0.5, cfg.flowTravel))
-    uu.uFlowHalo.value = Math.max(0.5, cfg.flowHalo)
     uu.uSpread.value.set(cube.x, cube.y, across, upDown)
     uu.uThin.value.set(Math.min(0.95, Math.max(0, cfg.thinFrom)), clamp01(cfg.thinSize), Math.max(0.1, cfg.thinFade), gather)
-    // (on the field's clock, so it holds still where that does: taking over from the first pixels, and for
-    // reduced motion)
+    // (on the field's clock, so it holds still where that does, for reduced motion)
     uu.uShed.value.set(clamp01(cfg.shed), shedRate(), Math.max(0, cfg.shedTravel))
     uu.uShedBand.value.set(...shedBand())
     // (a card keeps to its page; a flight off one lets go of it as it sets off)
     uu.uPage.value.set(s.page.top, s.page.bottom, s.page.fade, slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
     uu.uLight.value = cfg.light
     uu.uGone.value.set(s.away, reduced ? 0 : cfg.leaveDrift, reduced ? 0 : 1)
-    // (as it first comes in, its blocks blur in: see Loader)
+    // (as it first comes in its blocks blur in, see Loader, and so they do as it comes out with another project's
+    // picture; and drawing back into the cube for that, they blur as they go)
     const intro = config.intro
-    const since = bus.fieldAt ? clamp01((performance.now() - bus.fieldAt) / Math.max(1, intro.fieldBlurMs)) : 0
-    uu.uBlur.value = reduced ? 0 : (1 - since) * (1 - since) * intro.fieldBlur
+    const blurFrom = Math.max(bus.fieldAt, s.blurAt)
+    const since = blurFrom ? clamp01((performance.now() - blurFrom) / Math.max(1, intro.fieldBlurMs)) : 0
+    const blur = Math.max((1 - since) * (1 - since), s.switching ? 1 - s.vis : 0)
+    uu.uBlur.value = reduced ? 0 : blur * intro.fieldBlur
     uu.uAlpha.value = smooth(0, 0.12, s.vis) * (slot ? slot.alpha : 1)
     // in flight, it takes on the frame's corners (a card has none, and keeps to its box)
     const corner = flight ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hero-round')) || 0 : 0

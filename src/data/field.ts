@@ -33,15 +33,30 @@ export function fieldGrid(frame: Rect, width: number) {
   return { cols, rows }
 }
 
+/** how far across the field may reach from the cube, a share of the field's width: a little past its edges, where
+ *  it has thinned out to almost nothing */
+const EDGE = 0.58
+
 /**
- * How far the home page's field reaches from the cube's middle, across and up and down: never past the field's
- * edges, and further across where the field is wide. `grown` is how far it has grown in (1: all the way).
+ * How far the field reaches from the cube's middle, across and up and down. On the home page it is further across
+ * where the field is wide. On About, Contact and the chat it keeps beside the text (a quarter of the page across at
+ * most), or over it on a phone, where it is wider than tall. `base` is the cube's size, and `grown` how far the field
+ * has grown in (1: all the way).
  */
-export function fieldSpread(base: number, field: Rect, grown: number) {
+export function fieldSpread(base: number, field: Rect, grown: number, panel = false) {
   const cfg = config.pixels
-  const upDown = Math.max(1, Math.min(cfg.spread * base, field.h / 2) * mix(0.25, 1, grown))
-  const across = Math.min(upDown * mix(1, Math.max(0.2, cfg.spreadWide), smooth(1, 1.6, field.w / Math.max(1, field.h))), field.w / 2)
-  return { across, upDown }
+  const phone = field.w < BREAKPOINT
+  let upDown: number
+  let across: number
+  if (panel) {
+    upDown = Math.min((phone ? cfg.panelPhone : cfg.panelSpread) * base, field.h / 2)
+    across = Math.min(upDown * (phone ? Math.max(0.2, cfg.panelPhoneWide) : 1), field.w * (phone ? EDGE : 0.27))
+  } else {
+    upDown = Math.min(cfg.spread * base, field.h / 2)
+    across = Math.min(upDown * mix(1, Math.max(0.2, cfg.spreadWide), smooth(1, 1.6, field.w / Math.max(1, field.h))), field.w * EDGE)
+  }
+  const g = mix(0.25, 1, grown)
+  return { across: Math.max(1, across * g), upDown: Math.max(1, upDown * g) }
 }
 
 /** how many lives a particle at the home field's edge lives per unit of the field's clock, on average (the

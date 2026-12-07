@@ -124,13 +124,15 @@ export const config = {
 
   /**
    * The field behind the cube: the picture of the project in focus, as small blocks that keep moving (see
-   * PixelField). Its columns stand like an equalizer's, their ends jumping and falling back; they ride up and
-   * down in waves; scrolling rolls them on to the next picture; and under the pointer the blocks resolve into
-   * the picture itself, which is what a click does to all of them.
+   * PixelField). They gather round the cube, thinning out further away, where they come loose as particles, and
+   * ride up and down in waves. Moving on to another project, they draw back into the cube and come out of it again
+   * with that project's picture. Under the pointer they split into smaller ones, and a click resolves all of them
+   * into the picture itself. On a next-project card they stand in columns like an equalizer's, their ends jumping
+   * and falling back.
    */
   pixels: {
-    /** where it shows: with the gallery only, or behind the cube on About, Contact and the chat as well (drawn
-     *  in to a small round of blocks) */
+    /** where it shows: with the gallery only, or behind the cube on About, Contact and the chat as well (gathered
+     *  round it beside the text) */
     show: 'always' as 'home' | 'always',
 
     // ---- the blocks
@@ -152,8 +154,8 @@ export const config = {
     whitesDark: 0.82,
 
     // ---- the field's shape
-    /** how tall the columns stand on average (1: the whole height of the field), which is how far a panel's
-     *  round reaches (on the home page the field's edge is the round it gathers into round the cube: spread) */
+    /** how tall the columns stand on average on a next-project card (1: the whole height of the field; round the
+     *  cube, the field's edge is the round it gathers into instead: spread) */
     reach: 0.72,
     /** how much shorter the columns at the sides are */
     taper: 0.12,
@@ -167,11 +169,11 @@ export const config = {
     clearSoft: 0.5,
     clearSize: 0.12,
     /** on the home page the field gathers round the cube, thinning out the further it is from it: how far it
-     *  reaches from the cube's middle (times the cube's size, and never past the field's edges), how
+     *  reaches from the cube's middle (times the cube's size, and never much past the field's edges), how
      *  much further across than up and down on a wide screen (1: as far), and from where (a share of the way
      *  out) its blocks start to grow fewer, smaller and fainter */
     spread: 2.1,
-    spreadWide: 1.7,
+    spreadWide: 2,
     thinFrom: 0.4,
     /** how small the blocks are at the edge (a share of their size), and how soon they fade (1: evenly all the
      *  way out; more: sooner) */
@@ -186,6 +188,12 @@ export const config = {
     shedTravel: 4,
     shedFrom: 0.1,
     shedAll: 0.6,
+    /** on About, Contact and the chat it gathers the same way round the cube beside the text: as far as this round
+     *  it (times the cube's size, and no further across than a quarter of the page); and on a phone, where the
+     *  text is under the cube, this far up and down and this many times as far across */
+    panelSpread: 1.45,
+    panelPhone: 1.05,
+    panelPhoneWide: 1.6,
 
     // ---- motion
     /** overall tempo */
@@ -204,18 +212,18 @@ export const config = {
     breathe: 0.12,
 
     // ---- under the pointer
-    /** how far round it the blocks resolve into the picture, px, how softly (a share of that), and how far
-     *  the blocks round that are pushed aside, px */
+    /** how far round it the blocks split into smaller ones, px, and how softly (a share of that): right under it
+     *  each splits into this many across and down, and into fewer further out. And how far the blocks round that
+     *  are pushed aside, px */
     lens: 130,
     lensSoft: 0.85,
+    lensSplit: 4,
     push: 16,
 
-    // ---- scrolling on to the next picture
-    /** how far out of step the columns roll (0: as one), how much of that is chance rather than from the
-     *  middle out, and the empty rows between one picture and the next */
-    stagger: 0.55,
-    chance: 0.45,
-    rollGap: 6,
+    // ---- moving on to another project
+    /** the field draws back into the cube, blurring, over this long, s, and comes out of it with the next
+     *  project's picture the way it first came in (see config.intro) */
+    switchOut: 0.32,
 
     // ---- opening a project
     /** how wide the edge is that the pixels resolve across (a share of the way it has to go) */
@@ -229,16 +237,6 @@ export const config = {
     leave: 0.6,
     gather: 0.9,
     leaveDrift: 3,
-
-    // ---- the chat: round the cube its blocks come and go as particles, streaming along rays from it
-    /** cycles a second: at rest (both ways), while Qb thinks (in, towards the cube), and as it answers (out) */
-    flow: 0.22,
-    flowThinking: 0.6,
-    flowAnswering: 0.42,
-    /** how far one travels at the round's edge, in blocks (less towards the middle), and how far past the edge
-     *  the scatter of them reaches */
-    flowTravel: 4,
-    flowHalo: 5,
   },
 
   /** the tilt-shift lens over the cube (its strongest blur is config.cube.tiltShift) */
@@ -306,8 +304,8 @@ export const config = {
 
   /** the intro (on reload): the loader's pixel cube turns until the first screen is in (or the longest the page
    *  waits, ms), and comes to rest. Then the cube blurs in where it was, from this blurred (px) over this long (ms);
-   *  the pixel field follows after this long (ms), blurring in from this blur (px) over this long (ms); and the page
-   *  after this much longer (ms) */
+   *  the pixel field follows after this long (ms), blurring in from this blur (px) over this long (ms), as it does
+   *  again with each project the gallery moves on to; and the page after this much longer (ms) */
   intro: {
     maxMs: 6000,
     cubeBlur: 22,
