@@ -14,8 +14,9 @@ export type Rect = { x: number; y: number; w: number; h: number }
 export type Morph = {
   dir: 'open' | 'close'
   slug: string
-  /** where it sets off from: a next-project card's picture (opening), or the picture as it is (closing).
-   *  Opening without one, it is the field itself */
+  /** where it sets off from: a next-project card's picture, or where the picture will be (opening from the dock's
+   *  link to the next project while its card is out of sight), or the picture as it is (closing). Opening without
+   *  one, it is the field itself */
   from: Rect | null
   /** where it starts resolving from (the click), in viewport px */
   at: { x: number; y: number }

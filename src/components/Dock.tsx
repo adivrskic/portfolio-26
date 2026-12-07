@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { PROJECTS } from '../data/projects'
 import { SITE } from '../data/site'
 import type { Project, Social } from '../data/types'
-import { openProject } from '../state/open'
+import { canFly, openNext, openProject, warmPicture } from '../state/open'
 import { markLayoutDirty, useUI } from '../state/store'
 import { IconChat, IconClose, IconGitHub, IconLinkedIn, IconMail, IconUser, IconWindow, IconX } from './Icons'
 import { Roll } from './Roll'
@@ -54,6 +54,15 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
     if (!named || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
     openProject(navigate, named.slug, e.detail === 0 ? middle() : { x: e.clientX, y: e.clientY })
+  }
+  // the next project, in pixels as from its card (see openNext); its picture fetched as the pointer comes
+  const openNextOne = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!next || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !canFly()) return
+    e.preventDefault()
+    openNext(navigate, next.slug, e.detail === 0 ? null : { x: e.clientX, y: e.clientY })
+  }
+  const warmNext = () => {
+    if (next) warmPicture(next)
   }
 
   return (
@@ -218,7 +227,14 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
                 animate={{ opacity: 1, transition: { duration: 0.8, ease: EASE_OUT, delay: 0.5 } }}
                 exit={{ opacity: 0, transition: { duration: 0.25 } }}
               >
-                <Link to={`/work/${next.slug}`} className="name name--end" aria-label={`Next project: ${next.title}`}>
+                <Link
+                  to={`/work/${next.slug}`}
+                  className="name name--end"
+                  aria-label={`Next project: ${next.title}`}
+                  onClick={openNextOne}
+                  onPointerEnter={warmNext}
+                  onFocus={warmNext}
+                >
                   <span className="name-title">
                     <Roll text={next.title} />
                   </span>

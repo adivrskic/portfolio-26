@@ -547,8 +547,8 @@ export function PixelField() {
     hold: 0,
     /** where it is: the home page's field (and the panels'), or a next-project card */
     mode: 'field' as 'field' | 'card',
-    /** the page the card was last on (a flight off it starts out keeping to it) */
-    page: { top: 0, bottom: 0, fade: 64 },
+    /** the page the card is on while it is on screen (a flight off it starts out keeping to it) */
+    page: null as { top: number; bottom: number; fade: number } | null,
     /** what it is gathered round (the cube on the home page, or beside a panel's text), the cube's spot, and how
      *  far it has broken up moving on from one to the other (`going` while it breaks up: see config.pixels) */
     layout: 'home' as 'home' | 'panel',
@@ -572,11 +572,20 @@ export function PixelField() {
     // ---- where it is: round the cube (on the home page, or beside the text of About, Contact and the chat); on a
     // project's page, the next project's card at its foot while that is on screen; or on its way to a
     // project's picture and back. A flight off a card starts out on the card's own grid, as the card was drawn
+    // (and one that sets off where the picture will be, the dock's link to the next project, on that spot's)
     const slot = onProject && !flight && ui.ready ? cardSlot(PROJECTS[(ui.active + 1) % COUNT].slug, H) : null
     const fromCard = !!flight && flight.dir === 'open' && !!flight.from
     const mode = slot ? 'card' : 'field'
     if (flight !== s.flight) {
-      if (flight) s.hold = 8
+      if (flight) {
+        s.hold = 8
+        // (out of sight until now, as on a project's page away from its card: its pixels come in afresh where
+        // the flight sets off, rather than as they were when last seen)
+        if (flight.dir === 'open' && s.vis < 0.01) {
+          s.lens.r = 0
+          s.level.fill(0)
+        }
+      }
       s.flight = flight
     }
     if (!flight && mode !== s.mode) {
@@ -587,6 +596,7 @@ export function PixelField() {
       s.level.fill(0)
     }
     if (slot) s.page = slot.page
+    else if (!flight) s.page = null
     // (it comes in after the cube, as the intro has it: see Loader)
     const begun = ui.intro === 'field' || ui.intro === 'done'
     const wanted = begun && (flight ? true : !onProject || !!slot) && (cfg.show === 'always' || !ui.panel || !!flight)
@@ -808,8 +818,10 @@ export function PixelField() {
     // (on the field's clock, so it holds still where that does, for reduced motion)
     uu.uShed.value.set(clamp01(cfg.shed), shedRate(), Math.max(0, cfg.shedTravel))
     uu.uShedBand.value.set(...shedBand())
-    // (a card keeps to its page; a flight off one lets go of it as it sets off)
-    uu.uPage.value.set(s.page.top, s.page.bottom, s.page.fade, slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
+    // (a card keeps to its page; a flight off one lets go of it as it sets off, and one from the top of the page,
+    // its card out of sight, has none to keep to)
+    const pg = s.page
+    uu.uPage.value.set(pg?.top ?? 0, pg?.bottom ?? 0, pg?.fade ?? 64, !pg ? 0 : slot ? 1 : fromCard ? 1 - smooth(0, 0.2, open) : 0)
     uu.uLight.value = cfg.light
     uu.uGone.value.set(s.away, reduced ? 0 : cfg.leaveDrift, reduced ? 0 : 1)
     // (as it first comes in its blocks blur in, see Loader, and so they do as it comes out with another project's
