@@ -585,5 +585,78 @@
       "h": 4435,
       "blur": "/projects/pinnacle/scroll-blur.webp"
     }
+  },
+  "pillow": {
+    "accent": "#2b2446",
+    "picture": {
+      "src": "/projects/pillow/picture.webp",
+      "small": "/projects/pillow/picture-1200.webp",
+      "pixels": "/projects/pillow/picture-pixels.webp",
+      "w": 2400,
+      "h": 1200,
+      "alt": "Pillow UI’s home page: “A soft component library for React, lit by one light”, on lavender relief"
+    },
+    "frames": [
+      {
+        "src": "/projects/pillow/base-dark.webp",
+        "blur": "/projects/pillow/base-dark-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "Three screens drawn from one base colour, after dark",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/pillow/dial.webp",
+        "blur": "/projects/pillow/dial-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The Dial’s page: a playground, its props and the code",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/pillow/contours.webp",
+        "blur": "/projects/pillow/contours-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The contour lab, drawing relief from a seed",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/pillow/live-mobile.webp",
+        "blur": "/projects/pillow/live-mobile-blur.webp",
+        "w": 760,
+        "h": 1645,
+        "device": "mobile",
+        "alt": "Pillow UI on a phone",
+        "tone": "dark"
+      },
+      {
+        "src": "/projects/pillow/studio.webp",
+        "blur": "/projects/pillow/studio-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "The theme studio, which checks contrast as a theme is made",
+        "tone": "light"
+      },
+      {
+        "src": "/projects/pillow/board.webp",
+        "blur": "/projects/pillow/board-blur.webp",
+        "w": 1680,
+        "h": 1050,
+        "device": "desktop",
+        "alt": "Buttons, menus, sliders and a dial on the components board",
+        "tone": "light"
+      }
+    ],
+    "scroll": {
+      "src": "/projects/pillow/scroll.webp",
+      "w": 1280,
+      "h": 3705,
+      "blur": "/projects/pillow/scroll-blur.webp"
+    }
   }
 }

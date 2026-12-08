@@ -22,6 +22,7 @@ export const TARGETS = [
   { slug: 'afs', url: 'https://americanflooringservices.com' },
   { slug: 'ljiljan', url: 'https://ljiljan.netlify.app', scroll: { width: 1440, height: 1400 } },
   { slug: 'halo', url: 'https://halo-effect.netlify.app', scroll: { width: 1440, height: 1258 }, picture: { wait: 10000 } },
+  { slug: 'pillow', url: 'https://pillow-ui.netlify.app', sections: 3 },
   { slug: 'pinnacle', url: 'https://pinnacleacctga.com', sections: 4, scroll: { width: 1920, height: 1200 } },
 ]
 

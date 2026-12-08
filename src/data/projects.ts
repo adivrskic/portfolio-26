@@ -207,6 +207,34 @@ export const PROJECTS: Project[] = [
     ],
   }),
   project({
+    slug: 'pillow',
+    accent: '#6e47dd',
+    title: 'Pillow UI',
+    kind: 'Component library',
+    year: '2026',
+    summary: 'Soft React components lit by one light, where a base colour and a light angle draw every shadow.',
+    stack: ['React', 'TypeScript', 'Lightning CSS', 'MCP', 'React Router 7', 'Vitest', 'axe-core', 'Playwright'],
+    links: { live: 'https://pillow-ui.netlify.app', repo: 'https://github.com/adivrskic/pillow' },
+    sections: [
+      {
+        label: 'Overview',
+        body: 'Pillow UI is a library of 39 neumorphic React components that work from the keyboard, in light and dark. One base colour and one light angle draw every shadow, so changing those two values restyles all of it. It has no runtime dependencies: a Button is under 1 KB, and the whole library is 19 KB of JavaScript and 9 KB of CSS, compressed. Version 2.0 is a rewrite of the 2023 original, and one command lists every line of an app that has to change for it.',
+      },
+      {
+        label: 'Contours',
+        body: 'Its contour engine turns any word into topographic relief, and the same word always gives the same terrain. It takes outlines, formulas and pictures too, and needs neither React nor a DOM, so it also renders on a server.',
+      },
+      {
+        label: 'For assistants',
+        body: 'An MCP server gives AI assistants every prop and example, draws contours, builds themes that pass contrast checks and reviews the code they write. It needs no account and stores nothing. A command line, an agent skill and the documentation as Markdown and JSON offer the same to other tools.',
+      },
+      {
+        label: 'Documentation',
+        body: 'The documentation site has a playground for every component, a contour lab and a theme studio that checks contrast. React Router prerenders every page to HTML, so the only code on a server is the MCP endpoint, one Netlify function. Component pages, search, llms.txt and the sitemap come from the library’s manifest, so a new component reaches the site by itself.',
+      },
+    ],
+  }),
+  project({
     slug: 'halo',
     accent: '#ffb52e',
     title: 'Halo',

@@ -82,6 +82,9 @@ A Manifest V3 extension, published on the Chrome Web Store, that shows what you'
 KEYFALL — Piano practice (2026)
 YouTube links, recordings or MIDI files become notes falling onto an 88-key keyboard; it runs on a computer and is played from an iPad over local Wi-Fi. Two transcription engines: a GPU piano model on ONNX Runtime that captures pedal and velocity, and Spotify's Basic Pitch in the browser for any instrument. 10–150% speed without pitch change, A–B loops, hand split, wait mode, scoring from on-screen keys, a MIDI keyboard or the iPad microphone, and sheet music with fingering and chords.
 
+PILLOW UI — Component library (2026) · https://pillow-ui.netlify.app
+39 soft, neumorphic React components lit by one light: one base colour and one light angle draw every shadow, so two values restyle all of it, in light and dark, and every component works from the keyboard. No runtime dependencies: a Button is under 1 KB, and the whole library is 19 KB of JavaScript and 9 KB of CSS, compressed. A contour engine turns any word into topographic relief (the same word always gives the same terrain), takes outlines, formulas and pictures too, and needs neither React nor a DOM. An MCP server gives AI assistants every prop and example, draws contours, builds themes that pass contrast checks and reviews the code they write, with no account; a command line, an agent skill and the docs as Markdown and JSON offer the same. Version 2.0 (2026) rewrote the 2023 original, and one command lists every line of an app that has to change. The docs site has a playground for every component, a contour lab and a theme studio; React Router prerenders every page and the MCP endpoint is one Netlify function. Source: github.com/adivrskic/pillow (the docs site: github.com/adivrskic/pillow-ui-app). React, TypeScript, Lightning CSS, Vitest, axe-core, Playwright.
+
 HALO — WebGL experiment (2025) · https://halo-effect.netlify.app
 Neon 3D text orbiting a sculpted bust, lifted by bloom; live controls for text, font, colour, orbit, letter size and glow, and every configuration shares as a URL. React Three Fiber, drei, postprocessing, Leva.
 
@@ -91,7 +94,7 @@ A website for a commercial flooring contractor, every page built from content bl
 PINNACLE ACCOUNTING — Client website (2026) · https://pinnacleacctga.com
 A website for Pinnacle Tax & Accounting (bookkeeping, tax, business advisory, insurance audit support and payroll), built around booking a consultation: deep navy and a classic serif for a calm, trustworthy feel; every service leads to a consultation form that takes the service of interest and supporting documents, through Netlify Forms with a honeypot; an About page with the team and client testimonials. React 19, Vite 7, React Router 7, Sass.
 
-Also (not on this site): PILLOW, a neumorphism React component library; ASCEND, a Chrome start page with live news, weather and traffic; README GENERATOR, AI documentation from GitHub repo analysis.
+Also (not on this site): ASCEND, a Chrome start page with live news, weather and traffic; README GENERATOR, AI documentation from GitHub repo analysis.
 
 ═══ SKILLS ═══
 AI & ML: Claude API, OpenAI, agents & tool use, MCP, Claude Code, structured outputs (Zod), streaming, prompt caching, model routing, PyTorch → ONNX, ONNX Runtime, TensorFlow.js

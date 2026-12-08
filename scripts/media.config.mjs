@@ -110,4 +110,17 @@ export default {
       { src: 'live-desktop-contact.png', device: 'desktop', alt: 'The consultation request form' },
     ],
   },
+  // its documentation site's own pages at twice the pixels, in its light look apart from the first frame and the
+  // phone, which show the dark one
+  pillow: {
+    picture: 'Pillow UI’s home page: “A soft component library for React, lit by one light”, on lavender relief',
+    frames: [
+      { src: 'base-dark.png', device: 'desktop', alt: 'Three screens drawn from one base colour, after dark' },
+      { src: 'dial.png', device: 'desktop', alt: 'The Dial’s page: a playground, its props and the code' },
+      { src: 'contours.png', device: 'desktop', alt: 'The contour lab, drawing relief from a seed' },
+      { src: 'live-mobile.png', device: 'mobile', alt: 'Pillow UI on a phone' },
+      { src: 'studio.png', device: 'desktop', alt: 'The theme studio, which checks contrast as a theme is made' },
+      { src: 'board.png', device: 'desktop', alt: 'Buttons, menus, sliders and a dial on the components board' },
+    ],
+  },
 }
