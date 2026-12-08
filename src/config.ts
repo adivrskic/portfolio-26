@@ -126,9 +126,9 @@ export const config = {
    * The field behind the cube: the picture of the project in focus, as small blocks that keep moving (see
    * PixelField). They gather round the cube, thinning out further away, where they come loose as particles, and
    * ride up and down in waves. Moving on to another project, they draw back into the cube and come out of it again
-   * with that project's picture. Under the pointer they split into smaller ones, and a click resolves all of them
-   * into the picture itself. On a next-project card they stand in columns like an equalizer's, their ends jumping
-   * and falling back.
+   * with that project's picture. Under the pointer the columns sort their blocks by brightness and run together
+   * into streaks under a lens that bulges them, and a click resolves all of them into the picture itself. On a
+   * next-project card it is the same field in small, gathered round the card's middle.
    */
   pixels: {
     /** where it shows: with the gallery only, or behind the cube on About, Contact and the chat as well (gathered
@@ -154,8 +154,8 @@ export const config = {
     whitesDark: 0.82,
 
     // ---- the field's shape
-    /** how tall the columns stand on average on a next-project card (1: the whole height of the field; round the
-     *  cube, the field's edge is the round it gathers into instead: spread) */
+    /** how tall the columns stand on average, where the field doesn't gather (1: the whole height of the field; as
+     *  it gathers, its edge is the round it gathers into instead: spread). As a project opens, they all stand tall */
     reach: 0.72,
     /** how much shorter the columns at the sides are */
     taper: 0.12,
@@ -212,13 +212,16 @@ export const config = {
     breathe: 0.12,
 
     // ---- under the pointer
-    /** how far round it the blocks split into smaller ones, px, and how softly (a share of that): right under it
-     *  each splits into this many across and down, and into fewer further out. And how far the blocks round that
-     *  are pushed aside, px */
-    lens: 130,
-    lensSoft: 0.85,
-    lensSplit: 4,
-    push: 16,
+    /** a lens round it that bulges what it holds: how far it reaches, px, how strongly it magnifies right under it
+     *  (0: not at all), and how much of the thinning it fills in there (1: all of it) */
+    lens: 210,
+    magnify: 0.7,
+    lensFill: 0.8,
+    /** and round it the columns sort their blocks by brightness, the brightest at the top, and run together into
+     *  streaks, as in pixel sorting: how many columns either side of it, and how many blocks up and down in its own
+     *  column (fewer further out) */
+    sortColumns: 7,
+    sortRows: 13,
 
     // ---- moving on to another project
     /** the field draws back into the cube, blurring, over this long, s, and comes out of it with the next
@@ -227,7 +230,15 @@ export const config = {
 
     // ---- opening a project
     /** how wide the edge is that the pixels resolve across (a share of the way it has to go) */
-    openSoft: 0.5,
+    openSoft: 0.32,
+    /** how far each block may be ahead of that edge or behind it (a share of its width), so the picture comes in
+     *  block by block rather than as a smooth ring; and as the edge passes a block, how much it swells (a share of
+     *  its size), catches the light (a share of the way to white, as the eye sees it) and is pushed out from the
+     *  click (in blocks) */
+    openRagged: 0.7,
+    openSwell: 0.2,
+    openGlint: 0.15,
+    openRipple: 0.6,
 
     // ---- moving on
     /** from the home page to a panel and back (or wherever else the cube goes) the field doesn't follow the cube:
