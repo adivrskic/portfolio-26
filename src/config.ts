@@ -276,6 +276,9 @@ export const config = {
     /** how far a wheel or trackpad has to push for one project, px, and a drag (a share of the window's height) */
     wheel: 24,
     drag: 0.42,
+    /** the space between two projects' steps on the line along the foot of the home page, px (on a wide screen
+     *  the dock's name stands on its project's step) */
+    stepGap: 4,
     /** the site scrolling on a project's page: seconds for a pass down and back up, plus this much for every
      *  screen its capture holds */
     scrollBase: 5,

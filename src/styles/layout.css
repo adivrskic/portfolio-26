@@ -293,6 +293,64 @@ html[data-cube-drag] * {
   translate: -50% 0;
 }
 
+/* on a wide screen's home page and its panels: under everything the line of projects (see gallery.css), and over
+   it the name and the icons, level. The name stands on its project's step (as far along as it can go and still
+   end well short of the icons: --shift, see Dock), and the icons are a row at the right, the last one's glyph
+   ending where the line does */
+@media (min-width: 860px) {
+  .dock:is([data-at='home'], [data-at='panel']) {
+    display: flex;
+    align-items: center;
+    padding-top: 12px;
+    padding-bottom: calc(40px + var(--safe-bottom));
+  }
+
+  .dock:is([data-at='home'], [data-at='panel']) .dock-name {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* (a name leaving for a panel keeps its place as it fades) */
+  .dock:is([data-at='home'], [data-at='panel']) .dock-name > * {
+    display: flex;
+    width: fit-content;
+    translate: var(--shift, 0px) 0;
+  }
+
+  .dock:is([data-at='home'], [data-at='panel']) .dock-name[data-glide] > * {
+    transition: translate 0.9s var(--ease-out);
+  }
+
+  .dock[data-at='home'] .name {
+    min-width: 0;
+  }
+
+  .dock:is([data-at='home'], [data-at='panel']) .dock-icons {
+    margin-right: calc((18px - 40px) / 2);
+  }
+
+  .dock:is([data-at='home'], [data-at='panel']) .dock-slot {
+    width: 16px;
+  }
+
+  .dock:is([data-at='home'], [data-at='panel']) .dock-end {
+    display: none;
+  }
+}
+
+/* the name in one line, title then kind, rolling as one. Only its top and bottom are cut, so a longer name
+   rolling out isn't cut to the length of the one rolling in */
+.roll.name-line {
+  overflow: visible;
+  clip-path: inset(0 -100vw);
+  font-size: var(--t-name);
+}
+
+.name-line .roll-line {
+  display: flex;
+  gap: 10px;
+}
+
 /* ---------- the page ---------- */
 
 .main {
@@ -411,5 +469,9 @@ html[data-cube-drag] * {
 @media (prefers-reduced-motion: reduce) {
   .icons > * {
     animation: none !important;
+  }
+
+  .dock-name > * {
+    transition: none !important;
   }
 }

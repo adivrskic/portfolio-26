@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 
 const EASE_OUT = [0.16, 1, 0.3, 1] as const
 const EASE_IN = [0.7, 0, 0.84, 0] as const
 
-/** A line of text that rolls up through a mask whenever it changes. */
-export function Roll({ text, delay = 0, className }: { text: string; delay?: number; className?: string }) {
+/** A line of text that rolls up through a mask whenever it changes (`text`; what it shows can be `children`). */
+export function Roll({ text, delay = 0, className, children }: { text: string; delay?: number; className?: string; children?: ReactNode }) {
   return (
     <span className={className ? `roll ${className}` : 'roll'}>
       <AnimatePresence mode="popLayout" initial>
@@ -15,7 +16,7 @@ export function Roll({ text, delay = 0, className }: { text: string; delay?: num
           animate={{ y: '0%', transition: { duration: 0.8, ease: EASE_OUT, delay: 0.24 + delay } }}
           exit={{ y: '-110%', transition: { duration: 0.3, ease: EASE_IN, delay: delay * 0.5 } }}
         >
-          {text}
+          {children ?? text}
         </motion.span>
       </AnimatePresence>
     </span>

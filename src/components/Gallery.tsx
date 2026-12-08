@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
 import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { config } from '../config'
@@ -232,27 +232,42 @@ export function Gallery() {
   )
 }
 
-/** a hairline, and on it a short mark at the project in focus, which glides along it as the gallery turns: off
- *  one end and on again at the other. Click along it to go to a project, or drag. At the right end of the dock;
- *  on a phone over its name */
+/** the projects as a row of short steps along the foot of the page (on a phone, a short row over the name), and
+ *  over the one in focus a mark that glides on to the next as the gallery turns: off one end and on again at the
+ *  other. Click along it to go to a project, or drag; with a mouse over a step, its project's name shows over it */
 function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<number>; onSeek: (i: number) => void }) {
   const track = useRef<HTMLDivElement>(null)
   const scrubbing = useRef(false)
   const upright = useUpright()
-  // (the mark is as long as one project's share of the line; a second one follows a whole line behind)
-  const at = useTransform(pos, (v) => `${mod(v, COUNT) * 100}%`)
-  const again = useTransform(pos, (v) => `${(mod(v, COUNT) - COUNT) * 100}%`)
-  const seek = (x: number) => {
+  // the step under the mouse (-1: none), and the last one named, which stays while its name fades
+  const [over, setOver] = useState(-1)
+  const [named, setNamed] = useState(0)
+  const gap = config.gallery.stepGap
+  // (the mark is a step long and moves on a step and a gap at a time, in its own widths; a second one follows a
+  // whole line behind)
+  const along = (m: number) => `calc(${m * 100}% + ${m * gap}px)`
+  const at = useTransform(pos, (v) => along(mod(v, COUNT)))
+  const again = useTransform(pos, (v) => along(mod(v, COUNT) - COUNT))
+  // the step at a point on the line (each one's share reaches to the middle of the gaps either side)
+  const stepAt = (x: number) => {
     const r = track.current?.getBoundingClientRect()
-    if (!r?.width) return
-    const i = Math.max(0, Math.min(COUNT - 1, Math.floor(((x - r.left) / r.width) * COUNT)))
-    if (i !== useUI.getState().active) onSeek(i)
+    if (!r?.width) return -1
+    return Math.max(0, Math.min(COUNT - 1, Math.floor(((x - r.left + gap / 2) * COUNT) / (r.width + gap))))
   }
+  const seek = (x: number) => {
+    const i = stepAt(x)
+    if (i >= 0 && i !== useUI.getState().active) onSeek(i)
+  }
+  const hover = (i: number) => {
+    setOver(i)
+    if (i >= 0) setNamed(i)
+  }
+  const tip = over >= 0 && over !== active
   return (
     <div
       ref={track}
       className="progress"
-      data-upright={upright || undefined}
+      style={{ '--n': COUNT, '--gap': `${gap}px` } as CSSProperties}
       role="slider"
       tabIndex={0}
       aria-label="Projects"
@@ -267,14 +282,32 @@ function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<nu
         e.currentTarget.setPointerCapture(e.pointerId)
         seek(e.clientX)
       }}
-      onPointerMove={(e) => scrubbing.current && seek(e.clientX)}
+      onPointerMove={(e) => {
+        if (scrubbing.current) seek(e.clientX)
+        if (e.pointerType === 'mouse') hover(stepAt(e.clientX))
+      }}
+      onPointerLeave={() => hover(-1)}
       onPointerUp={() => (scrubbing.current = false)}
       onPointerCancel={() => (scrubbing.current = false)}
     >
       <span className="progress-line">
-        <motion.span className="progress-mark" style={{ width: `${100 / COUNT}%`, x: at }} />
-        <motion.span className="progress-mark" style={{ width: `${100 / COUNT}%`, x: again }} />
+        {PROJECTS.map((p, k) => (
+          <span key={p.slug} className="progress-step" data-over={(tip && k === over) || undefined} />
+        ))}
+        <motion.span className="progress-mark" style={{ x: at }} />
+        <motion.span className="progress-mark" style={{ x: again }} />
       </span>
+      {upright && (
+        <span
+          className="progress-tip"
+          aria-hidden="true"
+          data-show={tip || undefined}
+          data-end={named >= COUNT / 2 || undefined}
+          style={{ '--k': named } as CSSProperties}
+        >
+          {PROJECTS[named]?.title}
+        </span>
+      )}
     </div>
   )
 }

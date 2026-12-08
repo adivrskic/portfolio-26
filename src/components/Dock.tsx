@@ -1,6 +1,7 @@
-import { useEffect, type MouseEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
+import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { SITE } from '../data/site'
 import type { Project, Social } from '../data/types'
@@ -13,12 +14,25 @@ import { useUpright } from './useUpright'
 const EASE_OUT = [0.16, 1, 0.3, 1] as const
 const EASE_IN = [0.7, 0, 0.84, 0] as const
 
-/** a row of icons (they come in one after another, see layout.css) */
-const row = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1, transition: { duration: 0.3 } },
-  exit: { opacity: 0, y: 6, filter: 'blur(5px)', transition: { duration: 0.2 } },
-} as const
+/**
+ * A row of icons (they come in one after another, see layout.css), for the home page (and its panels) or for a
+ * project's. It fades as it goes, but on a wide screen, where the icons are at the right of the home page and in
+ * the middle of a project's, a row that goes as they move between the two goes at once: fading, it would be seen
+ * to jump with them. It learns where the dock is going from its AnimatePresence (`custom`: the page, or null on a
+ * phone).
+ */
+const row = (home: boolean) =>
+  ({
+    initial: { opacity: 0 },
+    animate: { opacity: 1, transition: { duration: 0.3 } },
+    exit: 'out',
+    variants: {
+      out: (to: string | null) =>
+        to && (to === 'project') === home
+          ? { opacity: 0, transition: { duration: 0 } }
+          : { opacity: 0, y: 6, filter: 'blur(5px)', transition: { duration: 0.2 } },
+    },
+  }) as const
 
 const SOCIAL_ICONS: Record<Social['icon'], typeof IconGitHub> = {
   github: IconGitHub,
@@ -30,10 +44,14 @@ const SOCIAL_ICONS: Record<Social['icon'], typeof IconGitHub> = {
 /** the middle of the screen, for a project opened from the keyboard */
 const middle = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
 
+/** how far the home page's name ends short of the first icon (the glyph), px */
+const NAME_CLEAR = 40
+
 /**
- * The bar along the bottom of every page: the project's name at its left, the icons in its middle (either side
- * of the cube, which comes down between them on a project's page), and at its right end the line that steps
- * through the projects (see Gallery) or, on a project's page, the next one.
+ * The bar along the bottom of every page. On a wide screen's home page (and its panels) it is the line of
+ * projects along the foot of the page (see Gallery), and over it the name of the one in focus, standing on its
+ * step, and the icons in a row at the right. On a project's page it is the project's name at its left, the icons
+ * in its middle (either side of the cube, which comes down between them), and the next project at its right.
  */
 export function Dock({ project, missing }: { project: Project | null; missing: boolean }) {
   const navigate = useNavigate()
@@ -48,6 +66,52 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
 
   // the cube's spot moves with the page it is on: follow it there
   useEffect(() => markLayoutDirty(120), [at, upright])
+
+  // on a wide screen the home page's name stands on its project's step of the line, as far along as it can go and
+  // still end well short of the icons (--shift, see layout.css). It glides there when the project changes, and
+  // is simply put there otherwise (arriving at the page, the window's size)
+  const nameBox = useRef<HTMLDivElement>(null)
+  const iconsBox = useRef<HTMLElement>(null)
+  const placed = useRef({ at, upright, active })
+  useLayoutEffect(() => {
+    const was = placed.current
+    placed.current = { at, upright, active }
+    const box = nameBox.current
+    if (!box || at !== 'home' || !upright) return
+    const place = (glide: boolean) => {
+      if (!glide) box.removeAttribute('data-glide')
+      const dock = box.parentElement
+      const words = box.querySelector<HTMLElement>('.name .roll')
+      const glyph = iconsBox.current?.querySelector('svg')
+      if (!dock || !words || !glyph) return
+      const pad = parseFloat(getComputedStyle(dock).paddingLeft)
+      const gap = config.gallery.stepGap
+      // (the line runs the dock's width less its padding, as the name's box does from the same left)
+      const step = (dock.clientWidth - 2 * pad + gap) / PROJECTS.length
+      const left = box.getBoundingClientRect().left
+      const room = glyph.getBoundingClientRect().left - NAME_CLEAR - left
+      const x = Math.max(0, Math.min(active * step, room - words.getBoundingClientRect().width))
+      const shift = `${Math.round(x * 10) / 10}px`
+      if (box.style.getPropertyValue('--shift') === shift) return
+      if (glide) box.setAttribute('data-glide', '')
+      box.style.setProperty('--shift', shift)
+    }
+    place(was.at === at && was.upright === upright && was.active !== active)
+    // (a new size of window, or of the name as its font comes in or a new one rolls in: put again, gliding only
+    // while it still is, so a window's new size doesn't leave the name trailing behind)
+    const seen = new ResizeObserver(() => place(box.hasAttribute('data-glide')))
+    const landed = (e: TransitionEvent) => {
+      if (e.propertyName === 'translate' && e.target === box.firstElementChild) box.removeAttribute('data-glide')
+    }
+    seen.observe(box)
+    const words = box.querySelector('.name .roll')
+    if (words) seen.observe(words)
+    box.addEventListener('transitionend', landed)
+    return () => {
+      seen.disconnect()
+      box.removeEventListener('transitionend', landed)
+    }
+  }, [at, upright, active, ready])
 
   const open = (e: MouseEvent<HTMLAnchorElement>) => {
     // (a new tab, or a window: the link as it is)
@@ -86,7 +150,7 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
             {SITE.name}, {SITE.title}
           </h1>
         )}
-        <div className="dock-name">
+        <div className="dock-name" ref={nameBox}>
           <AnimatePresence initial={false}>
             {ready && named && (upright || home) && (
               <motion.div
@@ -106,12 +170,22 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
                   </div>
                 ) : (
                   <a href={`/work/${named.slug}`} className="name" aria-label={`Open ${named.title}: ${named.summary}`} onClick={open}>
-                    <span className="name-title">
-                      <Roll text={named.title} />
-                    </span>
-                    <span className="name-kind">
-                      <Roll text={named.kind} delay={0.06} />
-                    </span>
+                    {upright ? (
+                      // (one line, rolling as one)
+                      <Roll text={named.slug} className="name-line">
+                        <span className="name-title">{named.title}</span>
+                        <span className="name-kind">{named.kind}</span>
+                      </Roll>
+                    ) : (
+                      <>
+                        <span className="name-title">
+                          <Roll text={named.title} />
+                        </span>
+                        <span className="name-kind">
+                          <Roll text={named.kind} delay={0.06} />
+                        </span>
+                      </>
+                    )}
                   </a>
                 )}
               </motion.div>
@@ -119,17 +193,17 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
           </AnimatePresence>
         </div>
 
-        <nav className="dock-icons" aria-label="Menu">
+        <nav className="dock-icons" aria-label="Menu" ref={iconsBox}>
           <div className="dock-side dock-side--left">
-            <AnimatePresence mode="popLayout" initial={false}>
+            <AnimatePresence mode="popLayout" initial={false} custom={upright ? at : null}>
               {!ready ? null : project ? (
-                <motion.div key="project" className="icons" {...row}>
+                <motion.div key="project" className="icons" {...row(false)}>
                   <Link to="/" className="icon-btn" aria-label="Back to the projects" data-tip="Close">
                     <IconClose />
                   </Link>
                 </motion.div>
               ) : (
-                <motion.div key="home" className="icons" {...row}>
+                <motion.div key="home" className="icons" {...row(true)}>
                   {/* while About, Contact or the chat is open, a way back to the work slides in */}
                   <AnimatePresence initial={false}>
                     {panel && (
@@ -173,9 +247,9 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
           {/* (the cube comes down here on a project's page: the icons make room for it) */}
           <span className="dock-slot" aria-hidden="true" />
           <div className="dock-side dock-side--right">
-            <AnimatePresence mode="popLayout" initial={false}>
+            <AnimatePresence mode="popLayout" initial={false} custom={upright ? at : null}>
               {!ready ? null : project ? (
-                <motion.div key={`p-${project.slug}`} className="icons" {...row}>
+                <motion.div key={`p-${project.slug}`} className="icons" {...row(false)}>
                   {project.links.live && (
                     <a className="icon-btn" href={project.links.live} target="_blank" rel="noreferrer" aria-label={`Visit ${project.title}`} data-tip="Visit">
                       <IconWindow />
@@ -195,7 +269,7 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
                   )}
                 </motion.div>
               ) : (
-                <motion.div key="social" className="icons" {...row}>
+                <motion.div key="social" className="icons" {...row(true)}>
                   {SITE.socials.map((s) => {
                     const Icon = SOCIAL_ICONS[s.icon]
                     return (
