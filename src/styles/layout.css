@@ -294,9 +294,8 @@ html[data-cube-drag] * {
 }
 
 /* on a wide screen's home page and its panels: under everything the line of projects (see gallery.css), and over
-   it the name and the icons, level. The name stands on its project's step (as far along as it can go and still
-   end well short of the icons: --shift, see Dock), and the icons are a row at the right, the last one's glyph
-   ending where the line does */
+   it the name and the icons, level. The name stays over the line's left end whichever project is in focus, and
+   the icons are a row at the right, the last one's glyph ending where the line does */
 @media (min-width: 860px) {
   .dock:is([data-at='home'], [data-at='panel']) {
     display: flex;
@@ -310,15 +309,10 @@ html[data-cube-drag] * {
     min-width: 0;
   }
 
-  /* (a name leaving for a panel keeps its place as it fades) */
+  /* (the name's box is the name's own size, with no line's height round it) */
   .dock:is([data-at='home'], [data-at='panel']) .dock-name > * {
     display: flex;
     width: fit-content;
-    translate: var(--shift, 0px) 0;
-  }
-
-  .dock:is([data-at='home'], [data-at='panel']) .dock-name[data-glide] > * {
-    transition: translate 0.9s var(--ease-out);
   }
 
   .dock[data-at='home'] .name {
@@ -469,9 +463,5 @@ html[data-cube-drag] * {
 @media (prefers-reduced-motion: reduce) {
   .icons > * {
     animation: none !important;
-  }
-
-  .dock-name > * {
-    transition: none !important;
   }
 }

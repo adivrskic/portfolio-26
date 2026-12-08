@@ -1,7 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, type MouseEvent } from 'react'
+import { useEffect, type MouseEvent } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { Link, useNavigate } from 'react-router'
-import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { SITE } from '../data/site'
 import type { Project, Social } from '../data/types'
@@ -44,14 +43,12 @@ const SOCIAL_ICONS: Record<Social['icon'], typeof IconGitHub> = {
 /** the middle of the screen, for a project opened from the keyboard */
 const middle = () => ({ x: window.innerWidth / 2, y: window.innerHeight / 2 })
 
-/** how far the home page's name ends short of the first icon (the glyph), px */
-const NAME_CLEAR = 40
-
 /**
  * The bar along the bottom of every page. On a wide screen's home page (and its panels) it is the line of
- * projects along the foot of the page (see Gallery), and over it the name of the one in focus, standing on its
- * step, and the icons in a row at the right. On a project's page it is the project's name at its left, the icons
- * in its middle (either side of the cube, which comes down between them), and the next project at its right.
+ * projects along the foot of the page (see Gallery), and over it the name of the one in focus, always over the
+ * line's left end, and the icons in a row at the right. On a project's page it is the project's name at its left,
+ * the icons in its middle (either side of the cube, which comes down between them), and the next project at its
+ * right.
  */
 export function Dock({ project, missing }: { project: Project | null; missing: boolean }) {
   const navigate = useNavigate()
@@ -66,52 +63,6 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
 
   // the cube's spot moves with the page it is on: follow it there
   useEffect(() => markLayoutDirty(120), [at, upright])
-
-  // on a wide screen the home page's name stands on its project's step of the line, as far along as it can go and
-  // still end well short of the icons (--shift, see layout.css). It glides there when the project changes, and
-  // is simply put there otherwise (arriving at the page, the window's size)
-  const nameBox = useRef<HTMLDivElement>(null)
-  const iconsBox = useRef<HTMLElement>(null)
-  const placed = useRef({ at, upright, active })
-  useLayoutEffect(() => {
-    const was = placed.current
-    placed.current = { at, upright, active }
-    const box = nameBox.current
-    if (!box || at !== 'home' || !upright) return
-    const place = (glide: boolean) => {
-      if (!glide) box.removeAttribute('data-glide')
-      const dock = box.parentElement
-      const words = box.querySelector<HTMLElement>('.name .roll')
-      const glyph = iconsBox.current?.querySelector('svg')
-      if (!dock || !words || !glyph) return
-      const pad = parseFloat(getComputedStyle(dock).paddingLeft)
-      const gap = config.gallery.stepGap
-      // (the line runs the dock's width less its padding, as the name's box does from the same left)
-      const step = (dock.clientWidth - 2 * pad + gap) / PROJECTS.length
-      const left = box.getBoundingClientRect().left
-      const room = glyph.getBoundingClientRect().left - NAME_CLEAR - left
-      const x = Math.max(0, Math.min(active * step, room - words.getBoundingClientRect().width))
-      const shift = `${Math.round(x * 10) / 10}px`
-      if (box.style.getPropertyValue('--shift') === shift) return
-      if (glide) box.setAttribute('data-glide', '')
-      box.style.setProperty('--shift', shift)
-    }
-    place(was.at === at && was.upright === upright && was.active !== active)
-    // (a new size of window, or of the name as its font comes in or a new one rolls in: put again, gliding only
-    // while it still is, so a window's new size doesn't leave the name trailing behind)
-    const seen = new ResizeObserver(() => place(box.hasAttribute('data-glide')))
-    const landed = (e: TransitionEvent) => {
-      if (e.propertyName === 'translate' && e.target === box.firstElementChild) box.removeAttribute('data-glide')
-    }
-    seen.observe(box)
-    const words = box.querySelector('.name .roll')
-    if (words) seen.observe(words)
-    box.addEventListener('transitionend', landed)
-    return () => {
-      seen.disconnect()
-      box.removeEventListener('transitionend', landed)
-    }
-  }, [at, upright, active, ready])
 
   const open = (e: MouseEvent<HTMLAnchorElement>) => {
     // (a new tab, or a window: the link as it is)
@@ -150,7 +101,7 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
             {SITE.name}, {SITE.title}
           </h1>
         )}
-        <div className="dock-name" ref={nameBox}>
+        <div className="dock-name">
           <AnimatePresence initial={false}>
             {ready && named && (upright || home) && (
               <motion.div
@@ -193,7 +144,7 @@ export function Dock({ project, missing }: { project: Project | null; missing: b
           </AnimatePresence>
         </div>
 
-        <nav className="dock-icons" aria-label="Menu" ref={iconsBox}>
+        <nav className="dock-icons" aria-label="Menu">
           <div className="dock-side dock-side--left">
             <AnimatePresence mode="popLayout" initial={false} custom={upright ? at : null}>
               {!ready ? null : project ? (
