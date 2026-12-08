@@ -118,7 +118,7 @@ export const PROJECTS: Project[] = [
     sections: [
       {
         label: 'Overview',
-        body: 'Nautilus Home is meant to run a whole house from a hub inside it: lights, shades, climate, cameras, music and the family’s day, by voice or by touch, with your voice, your video and your routines staying in the house. It grew out of the Home Dashboard and is in development. The app and its speech run today against a stand-in hub, and the hardware is still being chosen.',
+        body: 'Nautilus Home is meant to run a whole house from a hub inside it: lights, shades, climate, cameras, music and the family’s day, by voice or by touch, with your voice, your video and your routines staying in the house. It grew out of an earlier dashboard for a wall tablet and is in development. The app and its speech run today against a stand-in hub, and the hardware is still being chosen.',
       },
       {
         label: 'The app',
@@ -131,30 +131,6 @@ export const PROJECTS: Project[] = [
       {
         label: 'The film',
         body: 'The site walks you through the house. Its scroll-driven film is 1,580 frames path-traced in Blender, fetched and decoded in a worker just ahead of the camera, with the hardware rendered as a layer of its own so it takes on the finish of whichever theme is showing.',
-      },
-    ],
-  }),
-  project({
-    slug: 'nimbus',
-    accent: '#ff5a36',
-    title: 'Nimbus',
-    kind: 'AI website generator',
-    year: '2025',
-    summary: 'Describe a site in plain English, watch it stream into a live preview, refine it, export it.',
-    stack: ['React 19', 'Vite 7', 'SCSS', 'Framer Motion', 'React Three Fiber', 'Supabase', 'Claude API', 'Stripe'],
-    links: { live: 'https://nimbuswebsites.com', repo: 'https://github.com/adivrskic/nimbus' },
-    sections: [
-      {
-        label: 'Overview',
-        body: 'Nimbus turns a plain-English description into a website. HTML streams into a sandboxed live preview, design controls refine it, and the result exports as a real project.',
-      },
-      {
-        label: 'How it works',
-        body: 'A single Supabase Edge Function talks to Claude; the browser does the parsing and patching. Edits travel as a custom six-operation PATCH protocol, so changes land incrementally instead of regenerating the page.',
-      },
-      {
-        label: 'Scope',
-        body: '60+ design controls, multi-page generation across five templates, and export to plain HTML, Vite + React, Next.js or Astro. Saved projects keep a version history; Google and GitHub sign-in, Stripe token purchases.',
       },
     ],
   }),
@@ -179,54 +155,6 @@ export const PROJECTS: Project[] = [
       {
         label: 'Tutor',
         body: 'Ajla is a Claude-powered tutor with server-side usage limits; Azure Speech supplies the Bosnian voices. Progress is local-first and merges across web and phone.',
-      },
-    ],
-  }),
-  project({
-    slug: 'xsbl',
-    accent: '#7b61ff',
-    title: 'XSBL',
-    kind: 'Accessibility SaaS',
-    year: '2026',
-    summary: 'WCAG 2.2 scanning that explains every issue — and opens the pull request that fixes it.',
-    stack: ['React 19', 'Vite 7', 'Next.js 15', 'Supabase', 'axe-core', 'GitHub API'],
-    links: { live: 'https://xsbl.io', repo: 'https://github.com/adivrskic/xsbl' },
-    sections: [
-      {
-        label: 'Overview',
-        body: 'XSBL scans rendered pages with axe-core, explains each issue with an AI-suggested fix, and can open a GitHub pull request with the change. A GitHub Action re-scans after every deploy.',
-      },
-      {
-        label: 'Monitoring',
-        body: 'Scheduled scans, score trends, Slack and email alerts, PDF and VPAT reports, and a built-in accessibility simulator.',
-      },
-      {
-        label: 'For teams',
-        body: 'A browser extension, client dashboards, an audit log and compliance-evidence export — plus free contrast, alt-text and heading checkers.',
-      },
-    ],
-  }),
-  project({
-    slug: 'dashboard',
-    accent: '#d97e58',
-    title: 'Home Dashboard',
-    kind: 'Wall tablet app',
-    year: '2026',
-    summary: 'A tablet on the wall for the whole house: time, weather, calendar, smart home and music, a swipe apart.',
-    stack: ['React 18', 'Vite 5', 'Capacitor', 'PWA', 'Home Assistant', 'OpenWeatherMap', 'Google Maps', 'Spotify API'],
-    links: {},
-    sections: [
-      {
-        label: 'Overview',
-        body: 'A smart home dashboard for a wall-mounted Android tablet, installable as a PWA or packaged as a native app with Capacitor. Each screen is a swipe away: a clock over a photo slideshow with the day’s next events, the weather, the calendar, Home Assistant, a traffic and rain-radar map, and Spotify.',
-      },
-      {
-        label: 'Screens',
-        body: 'Weather brings government alerts and a 12-hour rain graph, falling back to the classic API when a key isn’t enrolled. Google and Outlook calendars sit beside local events and to-do and shopping lists with voice dictation; Home Assistant lights, thermostats and locks update live over its WebSocket API.',
-      },
-      {
-        label: 'Always on',
-        body: 'Built to live on a wall: the theme follows the real sunrise and sunset, a drifting screensaver prevents burn-in, kitchen timers ring over every screen, guests scan a QR code for the Wi-Fi, and a crash watchdog reloads with backoff instead of leaving a white screen.',
       },
     ],
   }),

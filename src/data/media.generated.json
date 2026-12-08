@@ -296,61 +296,6 @@
       }
     ]
   },
-  "nimbus": {
-    "accent": "#223d8f",
-    "picture": {
-      "src": "/projects/nimbus/picture.webp",
-      "small": "/projects/nimbus/picture-1200.webp",
-      "pixels": "/projects/nimbus/picture-pixels.webp",
-      "w": 2400,
-      "h": 1200,
-      "alt": "Nimbus’s home page: a box to describe the site you want, over a wave of dots"
-    },
-    "frames": [
-      {
-        "src": "/projects/nimbus/nimbus3.webp",
-        "blur": "/projects/nimbus/nimbus3-blur.webp",
-        "w": 1680,
-        "h": 781,
-        "device": "desktop",
-        "alt": "A generated site in the live preview",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/nimbus/nimbus2.webp",
-        "blur": "/projects/nimbus/nimbus2-blur.webp",
-        "w": 744,
-        "h": 409,
-        "device": "desktop",
-        "alt": "The customise panel",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/nimbus/live-mobile.webp",
-        "blur": "/projects/nimbus/live-mobile-blur.webp",
-        "w": 760,
-        "h": 1645,
-        "device": "mobile",
-        "alt": "Nimbus on a phone",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/nimbus/live-desktop-2.webp",
-        "blur": "/projects/nimbus/live-desktop-2-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "How Nimbus works",
-        "tone": "dark"
-      }
-    ],
-    "scroll": {
-      "src": "/projects/nimbus/scroll.webp",
-      "w": 1280,
-      "h": 3214,
-      "blur": "/projects/nimbus/scroll-blur.webp"
-    }
-  },
   "ljiljan": {
     "accent": "#1c2b55",
     "picture": {
@@ -395,62 +340,6 @@
       "w": 1280,
       "h": 1244,
       "blur": "/projects/ljiljan/scroll-blur.webp"
-    }
-  },
-  "xsbl": {
-    "accent": "#6c65d1",
-    "picture": {
-      "src": "/projects/xsbl/picture.webp",
-      "small": "/projects/xsbl/picture-1200.webp",
-      "pixels": "/projects/xsbl/picture-pixels.webp",
-      "w": 2400,
-      "h": 1200,
-      "alt": "XSBL’s home page: “No Bull. Make it xsbl.”, and a box for the address of a site to scan"
-    },
-    "frames": [
-      {
-        "src": "/projects/xsbl/xsbl2.webp",
-        "blur": "/projects/xsbl/xsbl2-blur.webp",
-        "w": 1680,
-        "h": 738,
-        "device": "desktop",
-        "alt": "From scan to pull request",
-        "tone": "dark",
-        "focus": "left top"
-      },
-      {
-        "src": "/projects/xsbl/xsbl3.webp",
-        "blur": "/projects/xsbl/xsbl3-blur.webp",
-        "w": 1680,
-        "h": 755,
-        "device": "desktop",
-        "alt": "The XSBL dashboard",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/xsbl/live-mobile.webp",
-        "blur": "/projects/xsbl/live-mobile-blur.webp",
-        "w": 760,
-        "h": 1645,
-        "device": "mobile",
-        "alt": "XSBL on a phone",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/xsbl/live-desktop-2.webp",
-        "blur": "/projects/xsbl/live-desktop-2-blur.webp",
-        "w": 1440,
-        "h": 900,
-        "device": "desktop",
-        "alt": "Overlays do not work",
-        "tone": "dark"
-      }
-    ],
-    "scroll": {
-      "src": "/projects/xsbl/scroll.webp",
-      "w": 1280,
-      "h": 4800,
-      "blur": "/projects/xsbl/scroll-blur.webp"
     }
   },
   "keyfall": {
@@ -591,56 +480,6 @@
       "h": 4800,
       "blur": "/projects/afs/scroll-blur.webp"
     }
-  },
-  "dashboard": {
-    "accent": "#67a8f9",
-    "picture": {
-      "src": "/projects/dashboard/picture.webp",
-      "small": "/projects/dashboard/picture-1200.webp",
-      "pixels": "/projects/dashboard/picture-pixels.webp",
-      "w": 2400,
-      "h": 1200,
-      "alt": "The dashboard’s clock, 9:41 on Thursday, with the day’s events over a photo of the Swiss Alps",
-      "focus": 0
-    },
-    "frames": [
-      {
-        "src": "/projects/dashboard/weather.webp",
-        "blur": "/projects/dashboard/weather-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "Weather, with the next 12 hours of rain",
-        "tone": "light"
-      },
-      {
-        "src": "/projects/dashboard/calendar.webp",
-        "blur": "/projects/dashboard/calendar-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "The calendar beside the to-do and shopping lists",
-        "tone": "light"
-      },
-      {
-        "src": "/projects/dashboard/time-dark.webp",
-        "blur": "/projects/dashboard/time-dark-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "After sunset the theme turns dark on its own",
-        "tone": "dark"
-      },
-      {
-        "src": "/projects/dashboard/calendar-dark.webp",
-        "blur": "/projects/dashboard/calendar-dark-blur.webp",
-        "w": 1680,
-        "h": 1050,
-        "device": "desktop",
-        "alt": "The calendar at night",
-        "tone": "dark"
-      }
-    ]
   },
   "earnings": {
     "accent": "#1450bb",

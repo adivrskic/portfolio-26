@@ -19,8 +19,6 @@ export const TARGETS = [
   { slug: 'nautilus', url: 'https://nautilusinventory.com', sections: 4, stitch: true, picture: { decline: 'Essential only' } },
   // (its film is pinned while it plays, so there is nothing to scroll through: its page has the film's frames)
   { slug: 'nautilus-home', url: 'https://nautilus-home.netlify.app', scroll: false, picture: { headline: 'your whole home', wait: 9000 } },
-  { slug: 'nimbus', url: 'https://nimbuswebsites.com', scroll: { width: 1920, height: 1200 }, picture: { press: 'Switch to dark mode' } },
-  { slug: 'xsbl', url: 'https://xsbl.io', picture: { dark: true } },
   { slug: 'afs', url: 'https://americanflooringservices.com' },
   { slug: 'ljiljan', url: 'https://ljiljan.netlify.app', scroll: { width: 1440, height: 1400 } },
   { slug: 'halo', url: 'https://halo-effect.netlify.app', scroll: { width: 1440, height: 1258 }, picture: { wait: 10000 } },

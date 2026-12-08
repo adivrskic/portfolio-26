@@ -1,6 +1,6 @@
 // Captures desktop + mobile screenshots of each project's live site into assets-src/<slug>/.
 // Usage: npm run shots            (all)
-//        npm run shots -- xsbl    (just one)
+//        npm run shots -- lantern (just one)
 // Uses an installed Chromium-based browser; override with BROWSER_PATH.
 import { mkdir } from 'node:fs/promises'
 import { openBrowser, TARGETS, wait } from './browser.mjs'

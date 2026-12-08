@@ -1,7 +1,7 @@
 // Captures each live site from the top down (up to MAX_SCREENS screens, in one tall image) into
 // assets-src/<slug>/scroll.png. A project's page scrolls through it like a screen recording (see SiteScroll).
 // Usage: npm run scrolls            (all)
-//        npm run scrolls -- xsbl    (just one)
+//        npm run scrolls -- lantern (just one)
 // Uses an installed Chromium-based browser; override with BROWSER_PATH.
 import { mkdir } from 'node:fs/promises'
 import sharp from 'sharp'

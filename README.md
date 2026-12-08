@@ -45,12 +45,12 @@ Source images live in `assets-src/<slug>/` (git-ignored; the optimised output in
 
 ```bash
 npm run shots                       # screenshot every live site (desktop, a scrolled frame, mobile)
-npm run shots -- xsbl               # just one project
+npm run shots -- lantern            # just one project
 npm run scrolls                     # each live site from the top down, for its page's scroll
 npm run pictures                    # each live site's first screen, as its project's picture
 npm run images                      # optimise everything into public/projects, with the pictures and their pixels
-npm run images -- xsbl              # just one project
-npm run images -- xsbl --pictures   # just its picture
+npm run images -- lantern           # just one project
+npm run images -- lantern --pictures # just its picture
 ```
 
 **The pictures.** Every project has one main image, `assets-src/<slug>/picture.png` (2:1, 2400 px wide on the site): the first screen of the project, flat, as its visitors see it. As pixels it is the home page's background, and sharp it heads the project's page, so the page's own screens leave it out. `npm run pictures` catches each live site in a 1440 by 720 window at twice the pixels, saying no to a cookie note and using a site's dark look where it has one (`picture` in `scripts/browser.mjs`); Keyfall's, the dashboard's and the earnings extension's are their own first screens, cut to 2:1 (`media.config.mjs` says from where). Any other image dropped in as `picture.png` is cut to 2:1 from its top. Where it is cut further (a screen wider than 2:1, the next-project card, a sharing card, the field on a phone), its top is kept, and across, the part its `focus` gives (the middle unless it says). The Blender pictures the site had before are kept in `assets-src/_pictures` (on this PC only), with the scenes that made them. `npm run images` writes each at two sizes and as pixels (the next-project card), and all of them small in one strip, `public/projects/pixels.webp`, which is what the field is drawn from; so the home page needs one small file for every project, and fetches only the picture in focus at full size.

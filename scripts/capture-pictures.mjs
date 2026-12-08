@@ -2,7 +2,7 @@
 // (2:1, about the shape of the picture across the top of its page), at twice the pixels, into
 // assets-src/<slug>/picture.png. Then `npm run images -- --pictures` makes the site's sizes of it.
 // Usage: npm run pictures            (every live site)
-//        npm run pictures -- xsbl    (just one)
+//        npm run pictures -- lantern (just one)
 // It opens each page and waits. Where a site asks about cookies it says no, and a site with a dark look is caught
 // in it (see `picture` in browser.mjs). Uses an installed Chromium-based browser; override with BROWSER_PATH.
 import { mkdir } from 'node:fs/promises'

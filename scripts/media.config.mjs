@@ -54,30 +54,12 @@ export default {
       { src: 'film-point.png', device: 'desktop', alt: 'A Point, the voice tile, on the kitchen island' },
     ],
   },
-  nimbus: {
-    picture: 'Nimbus’s home page: a box to describe the site you want, over a wave of dots',
-    frames: [
-      { src: 'nimbus3.webp', device: 'desktop', alt: 'A generated site in the live preview' },
-      { src: 'nimbus2.webp', device: 'desktop', alt: 'The customise panel' },
-      { src: 'live-mobile.png', device: 'mobile', alt: 'Nimbus on a phone' },
-      { src: 'live-desktop-2.png', device: 'desktop', alt: 'How Nimbus works' },
-    ],
-  },
   ljiljan: {
     picture: 'Ljiljan’s first screen: “Za koga učiš?” (who are you learning for?), and the reasons to choose from',
     frames: [
       { src: 'og.png', device: 'desktop', alt: 'Ljiljan: learn the language your family speaks' },
       { src: 'live-mobile.png', device: 'mobile', alt: 'Ljiljan on a phone' },
       { src: 'mark.png', device: 'art', alt: 'The Ljiljan lily mark' },
-    ],
-  },
-  xsbl: {
-    picture: 'XSBL’s home page: “No Bull. Make it xsbl.”, and a box for the address of a site to scan',
-    frames: [
-      { src: 'xsbl2.webp', device: 'desktop', alt: 'From scan to pull request', focus: 'left top' },
-      { src: 'xsbl3.webp', device: 'desktop', alt: 'The XSBL dashboard' },
-      { src: 'live-mobile.png', device: 'mobile', alt: 'XSBL on a phone' },
-      { src: 'live-desktop-2.png', device: 'desktop', alt: 'Overlays do not work' },
     ],
   },
   // the app itself, run locally from its own build (a song from its library), at an iPad's landscape size; its
@@ -105,18 +87,6 @@ export default {
       { src: 'afs-4.png', device: 'mobile', alt: 'The state map on a phone' },
       { src: 'afs-1.png', device: 'desktop', alt: 'Brand partners and company figures' },
       { src: 'live-desktop-2.png', device: 'desktop', alt: 'The American Flooring advantage' },
-    ],
-  },
-  // run locally with demo data (a fixed 9:41 AM, a seeded calendar and weather): a 1280x800 tablet at 2x; its
-  // picture is its clock (time.png), cut to 2:1 round the middle
-  dashboard: {
-    picture: 'The dashboard’s clock, 9:41 on Thursday, with the day’s events over a photo of the Swiss Alps',
-    focus: 0,
-    frames: [
-      { src: 'weather.png', device: 'desktop', alt: 'Weather, with the next 12 hours of rain' },
-      { src: 'calendar.png', device: 'desktop', alt: 'The calendar beside the to-do and shopping lists' },
-      { src: 'time-dark.png', device: 'desktop', alt: 'After sunset the theme turns dark on its own' },
-      { src: 'calendar-dark.png', device: 'desktop', alt: 'The calendar at night' },
     ],
   },
   // the Chrome Web Store screenshots (from the extension's store/ folder); its picture is the first of them

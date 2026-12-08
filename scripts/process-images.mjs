@@ -3,7 +3,7 @@
 // each at two sizes and as pixels, and all of them in one strip for the pixel field
 // (src/data/pixels.generated.json).
 // Usage: npm run images                       everything
-//        npm run images -- lantern xsbl       only these projects (the rest of the JSON stays as it is)
+//        npm run images -- lantern keyfall    only these projects (the rest of the JSON stays as it is)
 //        npm run images -- --pictures         only the pictures
 import sharp from 'sharp'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
