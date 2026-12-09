@@ -222,6 +222,10 @@ export const config = {
      *  column (fewer further out) */
     sortColumns: 7,
     sortRows: 13,
+    /** all of it is strongest round the middle of the field and lessens further out: at the field's edge it is this
+     *  strong (a share of its strength in the middle, with fewer blocks sorted) and this big (a share of `lens`) */
+    lensEdge: 0.25,
+    lensEdgeSize: 0.6,
 
     // ---- moving on to another project
     /** the field draws back into the cube, blurring, over this long, s, and comes out of it with the next

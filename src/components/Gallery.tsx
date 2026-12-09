@@ -6,7 +6,6 @@ import { PROJECTS } from '../data/projects'
 import { openProject } from '../state/open'
 import { bus, useUI } from '../state/store'
 import { heart } from './ProjectPage'
-import { useUpright } from './useUpright'
 import './gallery.css'
 
 const COUNT = PROJECTS.length
@@ -234,14 +233,12 @@ export function Gallery() {
 
 /** the projects as a row of short steps along the foot of the page (on a phone, a short row over the name), and
  *  over the one in focus a mark that glides on to the next as the gallery turns: off one end and on again at the
- *  other. Click along it to go to a project, or drag; with a mouse over a step, its project's name shows over it */
+ *  other. Click along it to go to a project, or drag; with a mouse over a step, the step brightens */
 function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<number>; onSeek: (i: number) => void }) {
   const track = useRef<HTMLDivElement>(null)
   const scrubbing = useRef(false)
-  const upright = useUpright()
-  // the step under the mouse (-1: none), and the last one named, which stays while its name fades
+  // the step under the mouse (-1: none)
   const [over, setOver] = useState(-1)
-  const [named, setNamed] = useState(0)
   const gap = config.gallery.stepGap
   // (the mark is a step long and moves on a step and a gap at a time, in its own widths; a second one follows a
   // whole line behind)
@@ -258,11 +255,6 @@ function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<nu
     const i = stepAt(x)
     if (i >= 0 && i !== useUI.getState().active) onSeek(i)
   }
-  const hover = (i: number) => {
-    setOver(i)
-    if (i >= 0) setNamed(i)
-  }
-  const tip = over >= 0 && over !== active
   return (
     <div
       ref={track}
@@ -284,30 +276,19 @@ function Progress({ active, pos, onSeek }: { active: number; pos: MotionValue<nu
       }}
       onPointerMove={(e) => {
         if (scrubbing.current) seek(e.clientX)
-        if (e.pointerType === 'mouse') hover(stepAt(e.clientX))
+        if (e.pointerType === 'mouse') setOver(stepAt(e.clientX))
       }}
-      onPointerLeave={() => hover(-1)}
+      onPointerLeave={() => setOver(-1)}
       onPointerUp={() => (scrubbing.current = false)}
       onPointerCancel={() => (scrubbing.current = false)}
     >
       <span className="progress-line">
         {PROJECTS.map((p, k) => (
-          <span key={p.slug} className="progress-step" data-over={(tip && k === over) || undefined} />
+          <span key={p.slug} className="progress-step" data-over={(k === over && k !== active) || undefined} />
         ))}
         <motion.span className="progress-mark" style={{ x: at }} />
         <motion.span className="progress-mark" style={{ x: again }} />
       </span>
-      {upright && (
-        <span
-          className="progress-tip"
-          aria-hidden="true"
-          data-show={tip || undefined}
-          data-end={named >= COUNT / 2 || undefined}
-          style={{ '--k': named } as CSSProperties}
-        >
-          {PROJECTS[named]?.title}
-        </span>
-      )}
     </div>
   )
 }

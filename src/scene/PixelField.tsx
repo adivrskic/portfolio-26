@@ -20,8 +20,9 @@ import { fullPicture, smallPictures, smallPicturesNow, THUMB } from './pictures'
  *
  * Every block is a window on to its own small part of the picture, shown as one flat colour. Under the pointer the
  * columns sort their blocks by brightness, the brightest at the top, and run together into streaks, as in pixel
- * sorting, under a lens that bulges what it holds and fills in where the field has thinned out; they slide back as
- * it moves on (the sort is worked out here, and each block's way to its row reaches the shader in uSort). Opening a
+ * sorting, under a lens that bulges what it holds and fills in where the field has thinned out, all of it strongest
+ * round the field's middle and gentler further out; they slide back as it moves on (the sort is worked out here, and
+ * each block's way to its row reaches the shader in uSort). Opening a
  * project, the field turns sharp from the click out, block by block behind a ragged edge: as the edge passes, each
  * block swells, catches the light and is pushed out a little for a moment, settles into its place, grows until it
  * meets its neighbours, and shows its part in finer and finer steps, 2×2, 4×4, 8×8, until it is the picture itself,
@@ -863,9 +864,13 @@ export function PixelField() {
 
     // ---- under the pointer, the columns round it sorted by brightness, the brightest at the top (see
     // config.pixels), worked out again whenever the pointer moves on to another block or the lens grows or shrinks a
-    // step; and each sorted block on its way to its row on a spring, and back as the pointer moves on
+    // step; and each sorted block on its way to its row on a spring, and back as the pointer moves on. All of it is
+    // strongest round the field's middle and lessens further out: the lens gentler and smaller, filling in less, and
+    // fewer blocks sorted (config.pixels lensEdge and lensEdgeSize, at the field's edge)
     const so = s.sort
-    const step = Math.round(hv.on * 8)
+    const outward = smooth(0, 1, Math.hypot((hv.x - centre.x) / across, (hv.y - centre.y) / upDown))
+    const strength = hv.on * mix(1, clamp01(cfg.lensEdge), outward)
+    const step = Math.round(strength * 8)
     const cw = rect.w / gc
     const ch = rect.h / gr
     const pc = Math.floor((hv.x - rect.x) / cw)
@@ -953,7 +958,7 @@ export function PixelField() {
     const fade = flight ? 1 - smooth(0, 0.12, open) : 1
     uu.uSort.value = sorted
     uu.uSortOn.value = so.live ? fade : 0
-    uu.uHover.value.set(hv.x, hv.y, Math.max(1, cfg.lens), hv.on * fade)
+    uu.uHover.value.set(hv.x, hv.y, Math.max(1, cfg.lens * mix(1, clamp01(cfg.lensEdgeSize), outward)), strength * fade)
     uu.uHoverK.value.set(Math.max(0, cfg.magnify), clamp01(cfg.lensFill))
     // (its size without the dive back into the page on a move: the field keeps its place. A card has no cube)
     if (card) uu.uCube.value.set(-1e5, -1e5, 1)
