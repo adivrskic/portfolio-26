@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { config } from '../config'
-import { blockSize, BREAKPOINT } from '../data/field'
+import { blockSize, BREAKPOINT, clamp01 } from '../data/field'
+import { reducedMotion } from '../state/reducedMotion'
 import { bus } from '../state/store'
 import { precompile } from './precompile'
 import { CUBE_LAYER } from './VoxelCube'
@@ -94,10 +95,8 @@ const fragmentShader = /* glsl */ `
   }
 `
 
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
-
 export function CubePixels() {
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const reduced = useMemo(reducedMotion, [])
   const quad = useRef<THREE.Mesh>(null)
   const target = useRef<THREE.WebGLRenderTarget | null>(null)
   const material = useMemo(

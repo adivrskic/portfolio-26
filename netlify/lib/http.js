@@ -1,6 +1,6 @@
 // Shared by the site's functions (chat, contact): settings, origin checks, a best-effort rate limit and
 // JSON replies. The functions use the web-standard Request/Response, so the Vite dev server can run them
-// as they are (see vite.config.ts).
+// as they are (see plugins/functions.ts).
 
 const ALLOWED_ORIGINS = ['https://adivrskic.dev', 'https://www.adivrskic.dev']
 

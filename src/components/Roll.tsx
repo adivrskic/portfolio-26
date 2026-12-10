@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
+import { EASE_IN, EASE_OUT } from './reveal'
 
-const EASE_OUT = [0.16, 1, 0.3, 1] as const
-const EASE_IN = [0.7, 0, 0.84, 0] as const
 /** how long the old line takes to go, s */
 const OUT = 0.3
 

@@ -1,10 +1,11 @@
 import { Fragment, useEffect, useRef, useState, type ChangeEvent, type CSSProperties, type FormEvent } from 'react'
-import { AnimatePresence, motion, type Variants } from 'motion/react'
+import { AnimatePresence, type Variants } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { Link, useNavigate } from 'react-router'
 import { SITE } from '../data/site'
 import { Chat } from './Chat'
 import { Rich } from './Rich'
-import { block } from './reveal'
+import { block, EASE_IN, riseAt } from './reveal'
 import { useUpright } from './useUpright'
 import './info.css'
 
@@ -171,12 +172,11 @@ function check(f: Fields): Problems {
 /** "a", "a and b", "a, b and c" */
 const listed = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`)
 
-/** when a block of the column starts to rise (see reveal.ts): a field's hairline draws in just after */
-const rises = (i: number) => 0.26 + i * 0.07
-const drawAt = (i: number) => ({ '--draw': `${(rises(i) + 0.38).toFixed(2)}s` }) as CSSProperties
+/** a field's hairline draws in just after its block starts to rise */
+const drawAt = (i: number) => ({ '--draw': `${(riseAt(i) + 0.38).toFixed(2)}s` }) as CSSProperties
 
 /** the form fading as one: once sent (for the thank-you), and as the column leaves */
-const fadeAway = { opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.32, ease: [0.7, 0, 0.84, 0] } } as const
+const fadeAway = { opacity: 0, y: -12, filter: 'blur(4px)', transition: { duration: 0.32, ease: EASE_IN } } as const
 
 /**
  * The form itself doesn't move on the way in: its parts rise one by one, in the column's stagger. It must

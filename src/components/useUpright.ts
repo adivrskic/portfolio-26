@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
+import { BREAKPOINT } from '../data/field'
 
-const UPRIGHT = '(min-width: 860px)'
+const UPRIGHT = `(min-width: ${BREAKPOINT}px)`
 
 /** a wide screen (a phone's layout is different in places) */
 export function useUpright() {

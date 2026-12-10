@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
-import { motion, useIsPresent, type Variants } from 'motion/react'
+import { useIsPresent, type Variants } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { Link, useNavigate } from 'react-router'
 import { pictureFor } from '../data/pictures'
 import type { Media, Project } from '../data/types'
 import { canFly, openProject } from '../state/open'
 import { useUI } from '../state/store'
+import { EASE_OUT } from './reveal'
 import { SiteScroll } from './SiteScroll'
 import { useUpright } from './useUpright'
 import './project.css'
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const
 
 const rise: Variants = {
   hidden: { opacity: 0, y: 44 },

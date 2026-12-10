@@ -2,20 +2,16 @@ export type Media = {
   /** sharp image shown inset on the frame */
   src: string
   alt: string
-  /** desktop screenshots sit in a wide inset, mobile ones in a phone-shaped inset, art fills the frame */
+  /** desktop screenshots and art sit in a wide inset, mobile ones in a phone-shaped inset */
   device: 'desktop' | 'mobile' | 'art'
-  /** pre-blurred backdrop for this frame (defaults to the project's blur) */
+  /** a small, heavily blurred copy of it: the frame's backdrop */
   blur?: string
   /** object-position for the inset image */
   focus?: string
   /** intrinsic size of src, used to size the inset without layout shift */
   w?: number
   h?: number
-  /** whether the blurred backdrop is light or dark where a label sits (measured at build time) */
-  tone?: Tone
 }
-
-export type Tone = 'light' | 'dark'
 
 /** a project's main image, 2:1 (its first screen): as pixels it is the home page's background, and sharp it heads
  *  its page */

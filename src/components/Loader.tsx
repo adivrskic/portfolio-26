@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
+import type { Boot } from '../boot/boot'
 import { config } from '../config'
 import { loadStrip } from '../data/strip'
 import { allIn, reportLoad } from '../state/loading'
+import { reducedMotion } from '../state/reducedMotion'
 import { bus, markLayoutDirty, useUI } from '../state/store'
-
-type Boot = { finish: () => Promise<void> }
 
 /**
  * Runs the intro, drawing nothing of its own. While the page waits for what its first screen shows (the 3D scene's
@@ -28,7 +28,7 @@ export function Loader() {
   }, [])
 
   useEffect(() => {
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = reducedMotion()
     const { maxMs, fieldAfter, pageAfter } = config.intro
     let on = true
     const timers: number[] = []

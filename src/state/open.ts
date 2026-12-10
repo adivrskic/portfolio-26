@@ -1,12 +1,13 @@
 import type { NavigateFunction } from 'react-router'
 import { pictureFor } from '../data/pictures'
 import type { Project } from '../data/types'
-import { bus, useUI, type Rect } from './store'
+import { bus, rectOf, useUI, type Rect } from './store'
+import { reducedMotion } from './reducedMotion'
 
 /** whether a project's picture can fly between the field and its page: not for anyone who asked for less
  *  motion, nor where there is no WebGL to draw it */
 export const canFly = () =>
-  !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !document.documentElement.hasAttribute('data-no-webgl')
+  !reducedMotion() && !document.documentElement.hasAttribute('data-no-webgl')
 
 /**
  * Opens a project: its pixels resolve into its picture from `at` (the click) and it settles at the top of its
@@ -23,8 +24,6 @@ export function openProject(navigate: NavigateFunction, slug: string, at: { x: n
   }
   navigate(`/work/${slug}`)
 }
-
-const rectOf = (r: DOMRect): Rect => ({ x: r.left, y: r.top, w: r.width, h: r.height })
 
 /**
  * Opens the next project from elsewhere on a project's page (the dock's link to it). If enough of its card at

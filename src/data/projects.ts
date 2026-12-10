@@ -16,7 +16,7 @@ function project(c: Content): Project {
     ...c,
     accent: c.accent ?? g?.accent ?? '#ff4d23',
     picture: g?.picture ?? { src: '', small: '', pixels: '', w: 2, h: 1, alt: c.title },
-    media: (g?.frames ?? []).map(({ src, blur, alt, device, focus, w, h, tone }) => ({ src, blur, alt, device, focus, w, h, tone })),
+    media: (g?.frames ?? []).map(({ src, blur, alt, device, focus, w, h }) => ({ src, blur, alt, device, focus, w, h })),
     scroll: g?.scroll,
   }
 }
@@ -46,7 +46,7 @@ export const PROJECTS: Project[] = [
       },
       {
         label: 'Research pack',
-        body: 'The Pro tier adds tooling for panel studies on Prolific, CloudResearch Connect and MTurk — informed consent, debriefs and participant-ID handling built into the flow.',
+        body: 'The Pro tier adds tooling for panel studies on Prolific, CloudResearch Connect and MTurk, with informed consent, debriefs and participant-ID handling built into the flow.',
       },
     ],
   }),
@@ -94,11 +94,11 @@ export const PROJECTS: Project[] = [
       },
       {
         label: 'Dashboard',
-        body: 'Reorder purchase orders are drafted from 60-day scan velocity — reorder point and EOQ, with a line of reasoning per item. A 2D facility builder pairs with a 3D viewer, Zebra labels print over WebUSB, and Slack, Shopify, HMAC webhooks, TOTP MFA and a kiosk mode round it out. 293 Vitest tests.',
+        body: 'Reorder purchase orders are drafted from 60-day scan velocity (reorder point and EOQ), with a line of reasoning per item. A 2D facility builder pairs with a 3D viewer, Zebra labels print over WebUSB, and Slack, Shopify, HMAC webhooks, TOTP MFA and a kiosk mode round it out. 293 Vitest tests.',
       },
       {
         label: 'Mobile',
-        body: 'Barcode scan-and-register, pick and receive runs, returns and a floor-plan map — with an offline queue that resolves conflicts, role permissions and biometric login.',
+        body: 'Barcode scan-and-register, pick and receive runs, returns and a floor-plan map, with an offline queue that resolves conflicts, role permissions and biometric login.',
       },
       {
         label: 'Marketing site',
@@ -140,7 +140,7 @@ export const PROJECTS: Project[] = [
     title: 'Ljiljan',
     kind: 'Language learning',
     year: '2026',
-    summary: 'Bosnian for heritage speakers — web, mobile and an AI tutor on one shared curriculum.',
+    summary: 'Bosnian for heritage speakers: web, mobile and an AI tutor on one shared curriculum.',
     stack: ['Next.js 16', 'React 19', 'Tailwind 4', 'Expo 57', 'Supabase', 'Anthropic', 'Azure Speech', 'Stripe'],
     links: { live: 'https://ljiljan.netlify.app' },
     sections: [
@@ -150,7 +150,7 @@ export const PROJECTS: Project[] = [
       },
       {
         label: 'Curriculum',
-        body: '20 units, 116 lessons and 26 grammar topics with exams — plus SM-2 spaced repetition, branching dialogue scenes, timed duels and illustrated stories. Every listening exercise has an option that works without audio.',
+        body: '20 units, 116 lessons and 26 grammar topics with exams, plus SM-2 spaced repetition, branching dialogue scenes, timed duels and illustrated stories. Every listening exercise has an option that works without audio.',
       },
       {
         label: 'Tutor',
@@ -164,7 +164,7 @@ export const PROJECTS: Project[] = [
     title: 'Earnings Tracker',
     kind: 'Chrome extension',
     year: '2026',
-    summary: 'What you’ve earned on Prolific today, this week and all time — approved and pending — right inside Prolific.',
+    summary: 'What you’ve earned on Prolific today, this week and all time (approved and pending), right inside Prolific.',
     stack: ['Manifest V3', 'JavaScript', 'Service worker', 'chrome.storage', 'Frankfurter API', 'node:test'],
     links: { live: 'https://chromewebstore.google.com/detail/earnings-tracker-for-prol/hialabmkpbjngojonnafjmfgkpplfkbp' },
     sections: [
@@ -240,7 +240,7 @@ export const PROJECTS: Project[] = [
     title: 'Halo',
     kind: 'WebGL experiment',
     year: '2025',
-    summary: 'Neon 3D type orbiting a sculpted bust — tunable live and shareable by URL.',
+    summary: 'Neon 3D type orbiting a sculpted bust, tunable live and shareable by URL.',
     stack: ['React 19', 'React Three Fiber', 'drei', 'Postprocessing', 'Leva'],
     links: { live: 'https://halo-effect.netlify.app', repo: 'https://github.com/adivrskic/halo' },
     sections: [
@@ -250,7 +250,7 @@ export const PROJECTS: Project[] = [
       },
       {
         label: 'Controls',
-        body: 'Live controls for text, font, colour, orbit, letter size and glow — and every configuration can be shared as a URL.',
+        body: 'Live controls for text, font, colour, orbit, letter size and glow, and every configuration can be shared as a URL.',
       },
     ],
   }),

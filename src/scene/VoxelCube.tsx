@@ -3,6 +3,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { config } from '../config'
+import { reducedMotion } from '../state/reducedMotion'
 import { bus, useUI } from '../state/store'
 import { ATLAS_COLS, ATLAS_ROWS, createLetterAtlas, glyphIndex, NAME_ROWS } from './letters'
 import { glowColor } from './palette'
@@ -42,8 +43,8 @@ function hazeTexture() {
   t.colorSpace = THREE.SRGBColorSpace
   return t
 }
-/* resting pose, sway, the blocks' shape and material, the lights, the loading puzzle and the intro
-   turn are settings: see src/config.ts */
+/* resting pose, sway, the blocks' shape and material, the lights and the puzzle it can start as are settings:
+   see src/config.ts */
 /** after the cube first appears, so its first turn of the loading puzzle is seen */
 const SOLVE_DELAY = 0.35
 const hsl = { h: 0, s: 0, l: 0 }
@@ -319,7 +320,7 @@ const fragmentLight = /* glsl */ `#include <transmission_fragment>
 export function VoxelCube() {
   // (what is read while rendering: the blocks' shape, the letters and the puzzle; everything else is read
   // every frame)
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const reduced = useMemo(reducedMotion, [])
   const turns = reduced ? 0 : Math.max(0, Math.round(config.cube.scramble))
   const puzzle = useMemo(() => buildPuzzle(turns), [turns])
   const vox = PITCH * (1 - config.cube.gap)
@@ -364,35 +365,35 @@ export function VoxelCube() {
   const { letterWeight: weight, letterSize: size, letterBevel: bevel } = config.cube
   const atlas = useMemo(() => createLetterAtlas({ weight, size, bevel }), [weight, size, bevel])
 
-  // shared with the shader (assigned into shader.uniforms, so mutating .value reaches the GPU; a new letter
-  // atlas is handed in every frame, so it never needs a new material)
+  // shared with the shader (assigned into shader.uniforms, so mutating .value reaches the GPU)
   const fx = useMemo(
     () => ({
       uLetters: { value: atlas },
       uAtlas: { value: new THREE.Vector2(ATLAS_COLS, ATLAS_ROWS) },
-      uVox: { value: PITCH },
-      uLetterDepth: { value: 2.6 },
-      uRelief: { value: 0.9 },
-      uGroove: { value: 0.4 },
+      uVox: { value: vox },
+      uLetterDepth: { value: config.cube.letterDepth },
+      uRelief: { value: config.cube.letterRelief },
+      uGroove: { value: config.cube.groove },
       uOpen: { value: 0 },
       uHalf: { value: HALF },
     }),
-    // (once: with its first atlas)
+    // (once: the material keeps these for good)
     [],
   )
 
-  // matte plaster, like a cast bust: warm white, rough, a soft velvety sheen at grazing angles and no
-  // shine, with the letters pressed into every block face
+  // matte plaster, like a cast bust: warm white and rough, with no shine, and the letters pressed into every
+  // block face (made as config.cube has it, so its shaders are compiled once, for this look)
   const material = useMemo(() => {
+    const c = config.cube
     const m = new THREE.MeshPhysicalMaterial({
-      color: '#eee9e1',
-      roughness: 0.88,
+      color: c.color,
+      roughness: c.roughness,
       metalness: 0,
-      sheen: 0.5,
-      sheenRoughness: 0.8,
+      sheen: c.sheen,
+      sheenRoughness: c.sheenRoughness,
       sheenColor: new THREE.Color('#ffffff'),
-      specularIntensity: 0.35,
-      envMapIntensity: 0.55,
+      specularIntensity: c.specular,
+      envMapIntensity: c.envLight,
     })
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, fx)
@@ -454,11 +455,7 @@ export function VoxelCube() {
     glow: new THREE.Color().copy(glowColor.current),
     glow2: new THREE.Color(),
     coupled: { axis: 0, layer: 0, dir: 1, angle: 0, vel: 0 } as Twist,
-    color: '',
     shadowColor: '',
-    keyColor: '',
-    fillSky: '',
-    fillGround: '',
     puzzle: null as { voxels: Voxel[]; solve: Move[] } | null,
     solve: [] as Move[],
     move: null as (Move & { t0: number; angle: number }) | null,
@@ -643,27 +640,6 @@ export function VoxelCube() {
       }
     }
     // ---- the blocks part a little while About, Contact or the chat is open (never inside the loader)
-    // the tunable look, applied as it changes
-    fx.uVox.value = vox
-    fx.uLetters.value = atlas
-    fx.uLetterDepth.value = cfg.letterDepth
-    fx.uRelief.value = cfg.letterRelief
-    fx.uGroove.value = cfg.groove
-    if (s.color !== cfg.color) material.color.set((s.color = cfg.color))
-    material.roughness = cfg.roughness
-    material.sheen = cfg.sheen
-    material.sheenRoughness = cfg.sheenRoughness
-    material.specularIntensity = cfg.specular
-    material.envMapIntensity = cfg.envLight
-    if (key.current) {
-      key.current.intensity = cfg.keyLight
-      if (s.keyColor !== cfg.keyColor) key.current.color.set((s.keyColor = cfg.keyColor))
-    }
-    if (fill.current) {
-      fill.current.intensity = cfg.fillLight
-      if (s.fillSky !== cfg.fillSky) fill.current.color.set((s.fillSky = cfg.fillSky))
-      if (s.fillGround !== cfg.fillGround) fill.current.groundColor.set((s.fillGround = cfg.fillGround))
-    }
     const OPEN = Math.max(0.001, cfg.open)
 
     // (not while it is in pixels on its way to the panel's spot: it leaves whole, and parts once it is there)
@@ -708,7 +684,7 @@ export function VoxelCube() {
     // ---- orientation. The cube is heavy: once the page has come in round it, it picks up a slow spin
     // on its own momentum (a drag or a fling adds to it and settles back the same way), coming to a stop
     // while its blocks turn on their own; a slow sway around the resting pose; a gentle, unhurried lean
-    // towards the pointer; and the turn round it takes on a move from one spot to the next (see CameraRig)
+    // towards the pointer
     const settle = Math.max(0.1, cfg.momentum)
     const idleSpeed = reduced ? 0 : cfg.spin
     if (!s.landed && ready) s.landed = true
@@ -890,8 +866,8 @@ export function VoxelCube() {
     <>
       {/* studio light for a cast: a warm key from the upper left and a soft fill (world space, so the
           shading stays put as the cube turns) */}
-      <directionalLight ref={key} position={[-3.5, 5.5, 4.5]} intensity={2.1} color="#fff6ec" />
-      <hemisphereLight ref={fill} args={['#ffffff', '#cdc6bb', 0.75]} />
+      <directionalLight ref={key} position={[-3.5, 5.5, 4.5]} intensity={config.cube.keyLight} color={config.cube.keyColor} />
+      <hemisphereLight ref={fill} args={[config.cube.fillSky, config.cube.fillGround, config.cube.fillLight]} />
       <pointLight ref={tintA} distance={0} decay={1.4} intensity={0} />
       <pointLight ref={tintB} distance={0} decay={1.4} intensity={0} />
       <group ref={group}>

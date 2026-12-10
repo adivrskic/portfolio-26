@@ -1,21 +1,22 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Environment, Lightformer, PerformanceMonitor } from '@react-three/drei'
-import { EffectComposer } from '@react-three/postprocessing'
-import { BloomEffect } from 'postprocessing'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, createPortal, useFrame, useThree } from '@react-three/fiber'
+import { Lightformer, PerformanceMonitor } from '@react-three/drei'
+import { BloomEffect, EffectComposer, EffectPass, RenderPass } from 'postprocessing'
 import * as THREE from 'three'
+import { config } from '../config'
+import { clamp01 } from '../data/field'
 import { reportLoad } from '../state/loading'
+import { reducedMotion } from '../state/reducedMotion'
 import { bus, markLayoutDirty, useUI } from '../state/store'
 import { Backdrop } from './Backdrop'
-import { PixelField } from './PixelField'
-import { config } from '../config'
-import { VoxelCube } from './VoxelCube'
 import { CubePixels } from './CubePixels'
+import './elements'
+import { PixelField } from './PixelField'
 import { TiltShiftEffect } from './TiltShiftEffect'
+import { VoxelCube } from './VoxelCube'
 
 /** the size of cube the lens's blur is meant for, px: a smaller one (in the dock) is blurred less */
 const LENS_SIZE = 260
-const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
 /**
  * A curve that starts where something is, as fast as it is going and speeding up as it is, and comes to rest at
@@ -104,7 +105,7 @@ function PointerTracker() {
  */
 function CameraRig() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const reduced = useMemo(reducedMotion, [])
   // the glide under way: its clock, when it started and how long it takes, where to, and its curves (the size's in
   // log units, so it grows and shrinks evenly); and where it comes together, once it has broken up here
   const move = useRef({
@@ -219,70 +220,111 @@ function FirstFrames({ onReady }: { onReady: () => void }) {
   return null
 }
 
+/**
+ * The frame as drawn, through the lens (the tilt-shift's blur round the cube, see TiltShiftEffect) and then the bloom
+ * (only what is brighter than white blooms: the cube's glowing core while it is open, see coreHeat and config.bloom).
+ * The bloom comes after the lens, which draws its blur from the frame as rendered and so would drop a glow added
+ * before it; the two run in one pass. This draws every frame (at priority 1, so R3F's own drawing stands aside).
+ */
 function Effects() {
-  const tilt = useMemo(() => new TiltShiftEffect(), [])
-  useEffect(() => () => tilt.dispose(), [tilt])
-  // only what is brighter than white blooms: the cube's glowing core while it is open (see coreHeat and
-  // config.bloom)
-  const bloom = useMemo(
-    () =>
-      new BloomEffect({
-        mipmapBlur: true,
-        luminanceThreshold: config.bloom.threshold,
-        luminanceSmoothing: config.bloom.smoothing,
-        intensity: 1,
-        radius: 0.72,
-      }),
-    [],
-  )
-  useEffect(() => () => bloom.dispose(), [bloom])
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
-  useFrame((state) => {
-    const { width: W, height: H } = state.size
-    const c = bus.view
-    if (!c.ready || c.size < 1) return
-    const lens = config.lens
-    const dpr = state.viewport.dpr
-    const blur = config.cube.tiltShift * Math.min(1, c.size / LENS_SIZE) * dpr
-    // (the intro: the cube blurs in, from a blur all over it to the lens's own; see Loader)
-    const intro = config.intro
-    const since = bus.cubeAt ? clamp01((performance.now() - bus.cubeAt) / Math.max(1, intro.cubeBlurMs)) : 0
-    const veil = reduced ? 0 : (1 - since) * (1 - since) * intro.cubeBlur * Math.min(1, c.size / LENS_SIZE) * dpr
-    tilt.set(
-      [c.x / W, 1 - c.y / H],
-      [c.size / W, c.size / H],
-      Math.max(0, lens.band),
-      Math.max(0.01, lens.ramp),
-      blur,
-      [Math.max(0, lens.reach), Math.max(0.01, lens.edge)],
-      veil,
-    )
-    bloom.intensity = config.cube.coreBloom
-    bloom.mipmapBlurPass.radius = config.cube.coreBloomRadius
-    bloom.luminanceMaterial.threshold = config.bloom.threshold
-    bloom.luminanceMaterial.smoothing = config.bloom.smoothing
-  })
-  // the bloom after the lens (which draws its blur from the frame as rendered, so it would drop a glow
-  // added before it)
-  return (
-    <EffectComposer multisampling={4}>
-      <primitive object={tilt} />
-      <primitive object={bloom} />
-    </EffectComposer>
-  )
-}
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const camera = useThree((s) => s.camera)
+  const reduced = useMemo(reducedMotion, [])
+  const fx = useRef<{ composer: EffectComposer; tilt: TiltShiftEffect; size: THREE.Vector2; dpr: number } | null>(null)
+  useEffect(() => {
+    const tilt = new TiltShiftEffect()
+    const bloom = new BloomEffect({
+      mipmapBlur: true,
+      luminanceThreshold: config.bloom.threshold,
+      luminanceSmoothing: config.bloom.smoothing,
+      intensity: config.cube.coreBloom,
+      radius: config.cube.coreBloomRadius,
+    })
+    const composer = new EffectComposer(gl, { multisampling: 4, frameBufferType: THREE.HalfFloatType })
+    composer.addPass(new RenderPass(scene, camera))
+    composer.addPass(new EffectPass(camera, tilt, bloom))
+    fx.current = { composer, tilt, size: new THREE.Vector2(-1, -1), dpr: -1 }
+    return () => {
+      fx.current = null
+      // (its passes and their effects go with it)
+      composer.dispose()
+    }
+  }, [gl, scene, camera])
 
+  useFrame((state, delta) => {
+    const f = fx.current
+    if (!f) return
+    const c = bus.view
+    if (c.ready && c.size >= 1) {
+      const { width: W, height: H } = state.size
+      const lens = config.lens
+      const dpr = state.viewport.dpr
+      const blur = config.cube.tiltShift * Math.min(1, c.size / LENS_SIZE) * dpr
+      // (the intro: the cube blurs in, from a blur all over it to the lens's own; see Loader)
+      const intro = config.intro
+      const since = bus.cubeAt ? clamp01((performance.now() - bus.cubeAt) / Math.max(1, intro.cubeBlurMs)) : 0
+      const veil = reduced ? 0 : (1 - since) * (1 - since) * intro.cubeBlur * Math.min(1, c.size / LENS_SIZE) * dpr
+      f.tilt.set(
+        [c.x / W, 1 - c.y / H],
+        [c.size / W, c.size / H],
+        Math.max(0, lens.band),
+        Math.max(0.01, lens.ramp),
+        blur,
+        [Math.max(0, lens.reach), Math.max(0.01, lens.edge)],
+        veil,
+      )
+    }
+    // (its buffers follow the canvas, in device pixels)
+    const { width, height } = gl.getSize(tmpSize)
+    const dpr = gl.getPixelRatio()
+    if (width !== f.size.x || height !== f.size.y || dpr !== f.dpr) {
+      f.composer.setSize(width, height)
+      f.size.set(width, height)
+      f.dpr = dpr
+    }
+    f.composer.render(delta)
+  }, 1)
+  return null
+}
+const tmpSize = new THREE.Vector2()
+
+/**
+ * The light the cube's plaster reflects: a box of soft lights round it, drawn once into a cube map as the scene
+ * mounts (so there is no light map to download).
+ */
 function Studio() {
-  // procedural light box for the glass reflections (no HDR download)
-  return (
-    <Environment resolution={256} frames={1}>
+  const gl = useThree((s) => s.gl)
+  const scene = useThree((s) => s.scene)
+  const [studio] = useState(() => new THREE.Scene())
+  const [camera] = useState(() => {
+    const target = new THREE.WebGLCubeRenderTarget(256)
+    target.texture.type = THREE.HalfFloatType
+    return new THREE.CubeCamera(0.1, 1000, target)
+  })
+  useEffect(() => () => camera.renderTarget.dispose(), [camera])
+  // (after the lights below are in place: a parent's layout effects run after its children's)
+  useLayoutEffect(() => {
+    const autoClear = gl.autoClear
+    gl.autoClear = true
+    camera.update(gl, studio)
+    gl.autoClear = autoClear
+    const before = scene.environment
+    scene.environment = camera.renderTarget.texture
+    return () => {
+      scene.environment = before
+    }
+  }, [gl, scene, studio, camera])
+  return createPortal(
+    <>
       <color attach="background" args={['#8d8d8a']} />
       <Lightformer form="rect" intensity={4} position={[0, 6, 2]} rotation-x={Math.PI / 2} scale={[12, 3, 1]} />
       <Lightformer form="rect" intensity={2.2} position={[-6, 1, 2]} rotation-y={Math.PI / 2} scale={[2.5, 9, 1]} />
       <Lightformer form="rect" intensity={2.2} position={[6, 1, 2]} rotation-y={-Math.PI / 2} scale={[2.5, 9, 1]} />
       <Lightformer form="ring" intensity={1.4} position={[2.5, 2, 8]} scale={3.5} />
       <Lightformer form="rect" intensity={0.6} position={[0, -6, 0]} rotation-x={-Math.PI / 2} scale={[10, 10, 1]} />
-    </Environment>
+    </>,
+    studio,
   )
 }
 

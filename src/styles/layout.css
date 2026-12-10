@@ -189,6 +189,7 @@ html[data-cube-drag] * {
   justify-self: end;
 }
 
+/* a line of text that rolls up through a mask whenever it changes (see Roll) */
 .roll {
   position: relative;
   display: block;

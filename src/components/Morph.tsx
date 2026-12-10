@@ -3,12 +3,7 @@ import { animate } from 'motion/react'
 import { config } from '../config'
 import type { Project } from '../data/types'
 import { canFly } from '../state/open'
-import { bus, useUI, type Panel, type Rect } from '../state/store'
-
-const rectOf = (el: Element): Rect => {
-  const r = el.getBoundingClientRect()
-  return { x: r.left, y: r.top, w: r.width, h: r.height }
-}
+import { bus, rectOf, useUI, type Panel } from '../state/store'
 
 /** a picture's frame on its project's page */
 const heroOf = (slug: string) => document.querySelector(`[data-hero="${slug}"]`)

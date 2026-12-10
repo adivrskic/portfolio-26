@@ -8,8 +8,7 @@ export const SITE = {
   name: 'Adi Vrskic',
   role: 'Creative Developer',
   title: 'Full-Stack Creative Developer',
-  location: 'US East Coast (EST) · Remote or hybrid',
-  /** the line search engines and link previews show for the site (see the seo plugin in vite.config.ts) */
+  /** the line search engines and link previews show for the site (see plugins/seo.ts) */
   description:
     'Full-stack creative developer and AI engineer building AI-powered products, immersive 3D web experiences and React apps that feel finished.',
   email: 'adivrskic123@gmail.com',

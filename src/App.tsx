@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { Link, useLocation, useMatch, useNavigate } from 'react-router'
 import { PROJECTS, projectIndex } from './data/projects'
-import { SITE } from './data/site'
+import { TITLES } from './data/pages'
 import { markLayoutDirty, useUI, type Panel } from './state/store'
 import { Dock } from './components/Dock'
 import { Gallery } from './components/Gallery'
@@ -37,8 +38,6 @@ function SceneSlot() {
   }, [])
   return Scene ? <Scene /> : null
 }
-
-const PANEL_TITLES = { about: 'About', contact: 'Contact', chat: 'Chat' } as const
 
 export default function App() {
   const workMatch = useMatch('/work/:slug')
@@ -92,16 +91,16 @@ export default function App() {
   const [heard, setHeard] = useState('')
   const firstTitle = useRef(true)
   useEffect(() => {
-    document.title = project
-      ? `${project.title} — ${SITE.name}`
-      : missing
-        ? `Not found — ${SITE.name}`
-        : panel
-          ? `${PANEL_TITLES[panel]} — ${SITE.name}`
-          : `${SITE.name} — ${SITE.role}`
+    document.title = project ? TITLES.project(project) : missing ? TITLES.missing : panel ? TITLES[panel] : TITLES.home
     if (firstTitle.current) firstTitle.current = false
     else setHeard(document.title)
   }, [project, panel, missing])
+
+  // the page's words as it was served (see plugins/seo.ts), there for search engines and screen readers until its
+  // own are in
+  useEffect(() => {
+    if (ready) document.getElementById('prerender')?.remove()
+  }, [ready])
 
   return (
     <>

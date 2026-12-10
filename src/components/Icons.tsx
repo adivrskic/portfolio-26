@@ -30,42 +30,9 @@ export const IconChat = (p: P) => (
   </svg>
 )
 
-export const IconInfo = (p: P) => (
-  <svg {...base} {...p}>
-    <circle cx="8" cy="8" r="5.75" />
-    <path d="M8 7.25v3.5M8 5.25h.01" />
-  </svg>
-)
-
-export const IconImage = (p: P) => (
-  <svg {...base} {...p}>
-    <rect x="2.25" y="3" width="11.5" height="10" rx="2" />
-    <path d="m2.5 11.25 3.5-3.5 3.25 3.25M8.25 10l1.75-1.75 3.5 3.5" />
-    <circle cx="10.25" cy="6.1" r="1" />
-  </svg>
-)
-
-export const IconArrowUpRight = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M5 11 11 5M6 5h5v5" />
-  </svg>
-)
-
-export const IconArrowLeft = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M13 8H3M7 4 3 8l4 4" />
-  </svg>
-)
-
 export const IconArrowRight = (p: P) => (
   <svg {...base} {...p}>
     <path d="M3 8h10M9 4l4 4-4 4" />
-  </svg>
-)
-
-export const IconCollapse = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M2.5 6.5h4v-4M13.5 9.5h-4v4M6.5 6.5 2 2M9.5 9.5 14 14" />
   </svg>
 )
 
@@ -80,19 +47,6 @@ export const IconWindow = (p: P) => (
   <svg {...base} {...p}>
     <rect x="2.25" y="3" width="11.5" height="10" rx="2" />
     <path d="M2.5 6.25h11M4.75 4.65h.01M6.5 4.65h.01" />
-  </svg>
-)
-
-export const IconCopy = (p: P) => (
-  <svg {...base} {...p}>
-    <rect x="5.25" y="5.25" width="8" height="8" rx="2" />
-    <path d="M10.75 3.25a1.5 1.5 0 0 0-1.5-.75h-5a1.75 1.75 0 0 0-1.75 1.75v5a1.5 1.5 0 0 0 .75 1.5" />
-  </svg>
-)
-
-export const IconCheck = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="m3.5 8.5 3 3 6-7" />
   </svg>
 )
 
@@ -120,17 +74,5 @@ export const IconLinkedIn = (p: P) => (
 export const IconX = (p: P) => (
   <svg {...base} fill="currentColor" stroke="none" {...p}>
     <path d="M11.9 2h2.1L9.4 7.25 14.8 14h-4.2L7.3 9.8 3.5 14H1.4l4.9-5.6L1.2 2h4.3l3 3.9L11.9 2Zm-.74 10.8h1.16L4.9 3.14H3.66l7.5 9.66Z" />
-  </svg>
-)
-
-export const IconArrowUp = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M8 13V3M4 7l4-4 4 4" />
-  </svg>
-)
-
-export const IconArrowDown = (p: P) => (
-  <svg {...base} {...p}>
-    <path d="M8 3v10M4 9l4 4 4-4" />
   </svg>
 )

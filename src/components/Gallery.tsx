@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { animate, motion, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
-import { useNavigate } from 'react-router'
+import { animate, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from 'motion/react'
+import * as motion from 'motion/react-m'
+import { Link, useNavigate } from 'react-router'
 import { config } from '../config'
 import { PROJECTS } from '../data/projects'
 import { openProject } from '../state/open'
+import { reducedMotion } from '../state/reducedMotion'
 import { bus, useUI } from '../state/store'
 import { heart } from './ProjectPage'
 import './gallery.css'
 
 const COUNT = PROJECTS.length
 const mod = (i: number, m: number) => ((i % m) + m) % m
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * The home page: the pixel field is the gallery (drawn in the scene, see PixelField), and this is what turns
@@ -227,6 +228,19 @@ export function Gallery() {
       <p className="sr-only" aria-live="polite">
         Project {active + 1} of {COUNT}: {PROJECTS[active]?.title}
       </p>
+      {/* every project as a link, for screen readers and search engines (the gallery shows one at a time; with a
+          keyboard it turns with the arrow keys, so these stay out of the tab order) */}
+      <nav className="sr-only" aria-label="All projects">
+        <ul>
+          {PROJECTS.map((p) => (
+            <li key={p.slug}>
+              <Link to={`/work/${p.slug}`} tabIndex={-1}>
+                {p.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </motion.section>
   )
 }

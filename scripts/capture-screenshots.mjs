@@ -45,6 +45,7 @@ for (const t of TARGETS) {
       console.log('ok  ', t.slug, vp.name)
     } catch (e) {
       console.log('fail', t.slug, vp.name, e.message)
+      process.exitCode = 1
     } finally {
       await page.close()
     }

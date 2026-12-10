@@ -7,8 +7,8 @@ import { isDark } from '../state/theme'
 import { glowColor } from './palette'
 
 /**
- * The page background, drawn in WebGL so the glass cube has something opaque to refract:
- * the page colour plus the soft light the cube's core casts around it.
+ * The page background, drawn in WebGL (the canvas is opaque): the page colour plus the soft light the cube's
+ * core casts round it.
  */
 const vertexShader = /* glsl */ `
   varying vec2 vUv;

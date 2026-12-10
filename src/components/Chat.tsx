@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { motion } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { useChat } from '../state/chat'
 import { IconArrowRight } from './Icons'
 import { Rich } from './Rich'

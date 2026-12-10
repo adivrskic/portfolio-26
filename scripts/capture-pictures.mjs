@@ -60,6 +60,7 @@ for (const t of TARGETS) {
     console.log('ok  ', t.slug)
   } catch (e) {
     console.log('fail', t.slug, e.message)
+    process.exitCode = 1
   } finally {
     await page.close()
   }

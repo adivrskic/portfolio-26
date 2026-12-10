@@ -7,6 +7,11 @@ export type View = 'home' | 'project'
 export type Intro = 'loading' | 'cube' | 'field' | 'done'
 /** a box in viewport px */
 export type Rect = { x: number; y: number; w: number; h: number }
+/** an element's box, or a measured one, as a Rect */
+export const rectOf = (of: Element | DOMRect): Rect => {
+  const r = of instanceof Element ? of.getBoundingClientRect() : of
+  return { x: r.left, y: r.top, w: r.width, h: r.height }
+}
 /**
  * A project's picture on its way between the pixel field and the top of its page (see Morph and PixelField):
  * 'open', its pixels resolving into the picture; 'close', the picture going back to pixels.

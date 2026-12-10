@@ -16,8 +16,7 @@
         "w": 1680,
         "h": 1005,
         "device": "desktop",
-        "alt": "Plumeform: one question at a time or all at once",
-        "tone": "light"
+        "alt": "Plumeform: one question at a time or all at once"
       },
       {
         "src": "/projects/plumeform/01-survey-builder.webp",
@@ -25,8 +24,7 @@
         "w": 1600,
         "h": 1100,
         "device": "desktop",
-        "alt": "The survey builder",
-        "tone": "light"
+        "alt": "The survey builder"
       },
       {
         "src": "/projects/plumeform/02-response-dashboard.webp",
@@ -34,8 +32,7 @@
         "w": 1600,
         "h": 1100,
         "device": "desktop",
-        "alt": "Response dashboard",
-        "tone": "light"
+        "alt": "Response dashboard"
       },
       {
         "src": "/projects/plumeform/live-mobile.webp",
@@ -43,8 +40,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Plumeform on a phone",
-        "tone": "light"
+        "alt": "Plumeform on a phone"
       },
       {
         "src": "/projects/plumeform/gallery-3-research.webp",
@@ -52,8 +48,7 @@
         "w": 1680,
         "h": 1005,
         "device": "desktop",
-        "alt": "Research-grade data quality features",
-        "tone": "dark"
+        "alt": "Research-grade data quality features"
       },
       {
         "src": "/projects/plumeform/07-story-editor.webp",
@@ -61,8 +56,7 @@
         "w": 1600,
         "h": 1100,
         "device": "desktop",
-        "alt": "Story editor",
-        "tone": "light"
+        "alt": "Story editor"
       },
       {
         "src": "/projects/plumeform/gallery-4-results.webp",
@@ -70,8 +64,7 @@
         "w": 1680,
         "h": 1005,
         "device": "desktop",
-        "alt": "Live results",
-        "tone": "light"
+        "alt": "Live results"
       }
     ],
     "scroll": {
@@ -98,8 +91,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "A score beside each post, and the card that explains it",
-        "tone": "light"
+        "alt": "A score beside each post, and the card that explains it"
       },
       {
         "src": "/projects/lantern/dashboard-dark.webp",
@@ -107,8 +99,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "The dashboard",
-        "tone": "dark"
+        "alt": "The dashboard"
       },
       {
         "src": "/projects/lantern/popup.webp",
@@ -116,8 +107,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "The whole page at a glance, from the toolbar",
-        "tone": "light"
+        "alt": "The whole page at a glance, from the toolbar"
       },
       {
         "src": "/projects/lantern/live-mobile.webp",
@@ -125,8 +115,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Lantern on a phone",
-        "tone": "dark"
+        "alt": "Lantern on a phone"
       },
       {
         "src": "/projects/lantern/images.webp",
@@ -134,8 +123,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "A likelihood for images too, with what stood out",
-        "tone": "light"
+        "alt": "A likelihood for images too, with what stood out"
       },
       {
         "src": "/projects/lantern/private.webp",
@@ -143,8 +131,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Private pages are left alone",
-        "tone": "dark"
+        "alt": "Private pages are left alone"
       }
     ],
     "scroll": {
@@ -172,8 +159,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "Scan once, done",
-        "tone": "dark"
+        "alt": "Scan once, done"
       },
       {
         "src": "/projects/nautilus/live-desktop-4.webp",
@@ -181,8 +167,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "Your floor, modeled",
-        "tone": "dark"
+        "alt": "Your floor, modeled"
       },
       {
         "src": "/projects/nautilus/live-mobile.webp",
@@ -190,8 +175,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Nautilus on a phone",
-        "tone": "dark"
+        "alt": "Nautilus on a phone"
       },
       {
         "src": "/projects/nautilus/live-desktop-5.webp",
@@ -199,8 +183,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "Ask in plain English",
-        "tone": "dark"
+        "alt": "Ask in plain English"
       },
       {
         "src": "/projects/nautilus/og.webp",
@@ -208,8 +191,7 @@
         "w": 1600,
         "h": 840,
         "device": "desktop",
-        "alt": "Nautilus Inventory",
-        "tone": "dark"
+        "alt": "Nautilus Inventory"
       }
     ],
     "scroll": {
@@ -237,8 +219,7 @@
         "w": 1600,
         "h": 900,
         "device": "desktop",
-        "alt": "The great room from the site’s film, rendered in Blender",
-        "tone": "dark"
+        "alt": "The great room from the site’s film, rendered in Blender"
       },
       {
         "src": "/projects/nautilus-home/panel-rooms.webp",
@@ -246,8 +227,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Rooms: every light is a column to drag",
-        "tone": "dark"
+        "alt": "Rooms: every light is a column to drag"
       },
       {
         "src": "/projects/nautilus-home/panel-climate.webp",
@@ -255,8 +235,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Climate, room by room",
-        "tone": "dark"
+        "alt": "Climate, room by room"
       },
       {
         "src": "/projects/nautilus-home/phone-home.webp",
@@ -264,8 +243,7 @@
         "w": 520,
         "h": 1125,
         "device": "mobile",
-        "alt": "The same home on a phone",
-        "tone": "dark"
+        "alt": "The same home on a phone"
       },
       {
         "src": "/projects/nautilus-home/panel-music.webp",
@@ -273,8 +251,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Music, through the speakers",
-        "tone": "dark"
+        "alt": "Music, through the speakers"
       },
       {
         "src": "/projects/nautilus-home/panel-privacy.webp",
@@ -282,8 +259,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Everything that leaves the house, listed",
-        "tone": "dark"
+        "alt": "Everything that leaves the house, listed"
       },
       {
         "src": "/projects/nautilus-home/film-point.webp",
@@ -291,8 +267,7 @@
         "w": 1600,
         "h": 900,
         "device": "desktop",
-        "alt": "A Point, the voice tile, on the kitchen island",
-        "tone": "light"
+        "alt": "A Point, the voice tile, on the kitchen island"
       }
     ]
   },
@@ -313,8 +288,7 @@
         "w": 1200,
         "h": 630,
         "device": "desktop",
-        "alt": "Ljiljan: learn the language your family speaks",
-        "tone": "dark"
+        "alt": "Ljiljan: learn the language your family speaks"
       },
       {
         "src": "/projects/ljiljan/live-mobile.webp",
@@ -322,8 +296,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Ljiljan on a phone",
-        "tone": "light"
+        "alt": "Ljiljan on a phone"
       },
       {
         "src": "/projects/ljiljan/mark.webp",
@@ -331,8 +304,7 @@
         "w": 1024,
         "h": 1024,
         "device": "art",
-        "alt": "The Ljiljan lily mark",
-        "tone": "dark"
+        "alt": "The Ljiljan lily mark"
       }
     ],
     "scroll": {
@@ -359,8 +331,7 @@
         "w": 1680,
         "h": 1466,
         "device": "desktop",
-        "alt": "Notes falling onto the 88 keys: the left hand in blue, the right in orange",
-        "tone": "dark"
+        "alt": "Notes falling onto the 88 keys: the left hand in blue, the right in orange"
       },
       {
         "src": "/projects/keyfall/app-sheet.webp",
@@ -368,8 +339,7 @@
         "w": 1680,
         "h": 1167,
         "device": "desktop",
-        "alt": "Sheet music above the keys, with chords and fingering",
-        "tone": "light"
+        "alt": "Sheet music above the keys, with chords and fingering"
       },
       {
         "src": "/projects/keyfall/app-settings.webp",
@@ -377,8 +347,7 @@
         "w": 1680,
         "h": 1167,
         "device": "desktop",
-        "alt": "Practice settings: speed, loops and each hand",
-        "tone": "dark"
+        "alt": "Practice settings: speed, loops and each hand"
       }
     ],
     "scroll": {
@@ -405,8 +374,7 @@
         "w": 1680,
         "h": 776,
         "device": "desktop",
-        "alt": "Halo with its live controls",
-        "tone": "dark"
+        "alt": "Halo with its live controls"
       },
       {
         "src": "/projects/halo/live-mobile.webp",
@@ -414,8 +382,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Halo on a phone",
-        "tone": "dark"
+        "alt": "Halo on a phone"
       }
     ],
     "scroll": {
@@ -443,8 +410,7 @@
         "w": 1680,
         "h": 866,
         "device": "desktop",
-        "alt": "Interactive map of states served",
-        "tone": "light"
+        "alt": "Interactive map of states served"
       },
       {
         "src": "/projects/afs/afs-4.webp",
@@ -452,8 +418,7 @@
         "w": 760,
         "h": 1116,
         "device": "mobile",
-        "alt": "The state map on a phone",
-        "tone": "light"
+        "alt": "The state map on a phone"
       },
       {
         "src": "/projects/afs/afs-1.webp",
@@ -461,8 +426,7 @@
         "w": 1680,
         "h": 866,
         "device": "desktop",
-        "alt": "Brand partners and company figures",
-        "tone": "dark"
+        "alt": "Brand partners and company figures"
       },
       {
         "src": "/projects/afs/live-desktop-2.webp",
@@ -470,8 +434,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "The American Flooring advantage",
-        "tone": "light"
+        "alt": "The American Flooring advantage"
       }
     ],
     "scroll": {
@@ -499,8 +462,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Your history with each researcher, on the Studies page",
-        "tone": "light"
+        "alt": "Your history with each researcher, on the Studies page"
       },
       {
         "src": "/projects/earnings/screenshot-3-popup.webp",
@@ -508,8 +470,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Approved and pending from the toolbar, on any tab",
-        "tone": "dark"
+        "alt": "Approved and pending from the toolbar, on any tab"
       },
       {
         "src": "/projects/earnings/screenshot-4-insights.webp",
@@ -517,8 +478,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "A calendar of the year, and the hours you earn most",
-        "tone": "light"
+        "alt": "A calendar of the year, and the hours you earn most"
       },
       {
         "src": "/projects/earnings/screenshot-5-reports.webp",
@@ -526,8 +486,7 @@
         "w": 1280,
         "h": 800,
         "device": "desktop",
-        "alt": "Yearly reports for Excel, CSV or PDF",
-        "tone": "light"
+        "alt": "Yearly reports for Excel, CSV or PDF"
       }
     ]
   },
@@ -548,8 +507,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "Each service leads to a consultation",
-        "tone": "light"
+        "alt": "Each service leads to a consultation"
       },
       {
         "src": "/projects/pinnacle/live-mobile.webp",
@@ -557,8 +515,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Pinnacle on a phone",
-        "tone": "dark"
+        "alt": "Pinnacle on a phone"
       },
       {
         "src": "/projects/pinnacle/live-desktop-5.webp",
@@ -566,8 +523,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "The closing call to action",
-        "tone": "dark"
+        "alt": "The closing call to action"
       },
       {
         "src": "/projects/pinnacle/live-desktop-contact.webp",
@@ -575,8 +531,7 @@
         "w": 1440,
         "h": 900,
         "device": "desktop",
-        "alt": "The consultation request form",
-        "tone": "light"
+        "alt": "The consultation request form"
       }
     ],
     "scroll": {
@@ -603,8 +558,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "Three screens drawn from one base colour, after dark",
-        "tone": "dark"
+        "alt": "Three screens drawn from one base colour, after dark"
       },
       {
         "src": "/projects/pillow/dial.webp",
@@ -612,8 +566,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "The Dial’s page: a playground, its props and the code",
-        "tone": "light"
+        "alt": "The Dial’s page: a playground, its props and the code"
       },
       {
         "src": "/projects/pillow/contours.webp",
@@ -621,8 +574,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "The contour lab, drawing relief from a seed",
-        "tone": "light"
+        "alt": "The contour lab, drawing relief from a seed"
       },
       {
         "src": "/projects/pillow/live-mobile.webp",
@@ -630,8 +582,7 @@
         "w": 760,
         "h": 1645,
         "device": "mobile",
-        "alt": "Pillow UI on a phone",
-        "tone": "dark"
+        "alt": "Pillow UI on a phone"
       },
       {
         "src": "/projects/pillow/studio.webp",
@@ -639,8 +590,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "The theme studio, which checks contrast as a theme is made",
-        "tone": "light"
+        "alt": "The theme studio, which checks contrast as a theme is made"
       },
       {
         "src": "/projects/pillow/board.webp",
@@ -648,8 +598,7 @@
         "w": 1680,
         "h": 1050,
         "device": "desktop",
-        "alt": "Buttons, menus, sliders and a dial on the components board",
-        "tone": "light"
+        "alt": "Buttons, menus, sliders and a dial on the components board"
       }
     ],
     "scroll": {

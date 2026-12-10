@@ -1,7 +1,7 @@
 /**
  * The loader: a cube of pixels where the cube will rest, drawn before any of the site's own code is in. It is a small
  * script of its own, asked for ahead of the rest, and the canvas it draws on is in the page itself (both put there by
- * bootScript in vite.config.ts, with the cube's numbers from config). It turns a quarter turn at a time until the page
+ * bootScript in plugins/boot.ts, with the cube's numbers from config). It turns a quarter turn at a time until the page
  * is ready and calls window.__boot.finish(): then it ends the turn it is in, so it rests as the cube does, and breaks
  * up into its pixels while the cube itself blurs in under it (see Loader). Under reduced motion it holds still and
  * fades.
@@ -10,7 +10,8 @@
 /** the cube's resting turn and tilt as it first appears, its side as a share of its spot, and the field's blocks'
  *  gap and corners */
 type Numbers = { yaw: number; pitch: number; side: number; gap: number; round: number }
-type Boot = { finish: () => Promise<void> }
+/** what it gives the page, as window.__boot (see Loader) */
+export type Boot = { finish: () => Promise<void> }
 
 /** how much larger the canvas is than the cube's spot, for its pixels to scatter in (as .boot in layout.css) */
 const ROOM = 1.6

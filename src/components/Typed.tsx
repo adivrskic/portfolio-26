@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { config } from '../config'
 import { linked } from './Rich'
+import { reducedMotion } from '../state/reducedMotion'
 
 /** the pace: a steady word every so often (config.chat.wordMs; only a long reply that has run far ahead of
  *  it is caught up with, a little quicker), and a breath after a sentence ends (config.chat.sentenceMs) */
 const FASTEST_MS = 30
 /** how many words may wait before the pace picks up */
 const AHEAD = 40
-
-const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /** where the next whole word ends after `at` (null if it isn't whole yet: more of it is on its way) */
 function nextWord(text: string, at: number, done: boolean) {

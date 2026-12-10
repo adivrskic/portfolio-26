@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
+import { domAnimation, LazyMotion } from 'motion/react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import '@fontsource-variable/geist'
-import '@fontsource-variable/geist-mono'
 import './styles/global.css'
 import App from './App'
 import { applyTheme } from './state/theme'
@@ -16,7 +16,11 @@ applyTheme()
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
-      <App />
+      {/* the animation features the site uses, and no more (no layout animation or dragging): with strict, a
+          full motion element anywhere would stop with an error rather than quietly bring the rest back */}
+      <LazyMotion features={domAnimation} strict>
+        <App />
+      </LazyMotion>
     </BrowserRouter>
   </StrictMode>,
 )

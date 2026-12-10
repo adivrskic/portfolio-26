@@ -13,7 +13,7 @@ const HEIGHT = 900
 const MAX_SCREENS = 6
 
 const only = process.argv.slice(2)
-const { browser, close } = await openBrowser({ port: Number(process.env.SHOTS_PORT || 9335), profile: '.scrolls-profile' })
+const { browser, close } = await openBrowser({ port: Number(process.env.SCROLLS_PORT || 9335), profile: '.scrolls-profile' })
 
 for (const t of TARGETS) {
   if (t.scroll === false || (only.length && !only.includes(t.slug))) continue
@@ -56,6 +56,7 @@ for (const t of TARGETS) {
     console.log('ok  ', t.slug, `${W}x${height}`)
   } catch (e) {
     console.log('fail', t.slug, e.message)
+    process.exitCode = 1
   } finally {
     await page.close()
   }

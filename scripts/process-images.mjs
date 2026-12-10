@@ -14,7 +14,8 @@ const OUT = 'public/projects'
 const MEDIA = 'src/data/media.generated.json'
 /** the field's own copy of a picture: enough for its blocks, and for a first look at it */
 const THUMB = { w: 256, h: 128 }
-/** a picture as pixels, as the next-project card shows it (as big as the field's blocks: PixelField's MOSAIC) */
+/** a picture as pixels, shown where the scene can't draw the field (without WebGL: the home page and the
+ *  next-project card) */
 const PIXELS = { w: 48, h: 24 }
 
 const args = process.argv.slice(2)
@@ -80,7 +81,7 @@ async function frames(slug, cfg) {
       .resize({ width: maxW, withoutEnlargement: true })
       .webp({ quality: 82, effort: 5 })
       .toFile(`${OUT}/${slug}/${name}.webp`)
-    // baked heavy blur, pushed to vivid colour so it pops behind the glass: tiny file, no runtime filter cost
+    // baked heavy blur, pushed to vivid colour so it pops behind the screenshot: tiny file, no runtime filter cost
     const blurred = await pipeline(src, f.crop)
       .resize({ width: 200 })
       .blur(5.6)
@@ -89,22 +90,6 @@ async function frames(slug, cfg) {
       .png()
       .toBuffer({ resolveWithObject: true })
     await sharp(blurred.data).webp({ quality: 70 }).toFile(`${OUT}/${slug}/${name}-blur.webp`)
-    // how light the lower band of it is (a label there would want dark text on a light one)
-    const { width: bw, height: bh } = blurred.info
-    const visible = Math.min(1, 0.83 / (bw / bh))
-    // (stats() always reads its input, so the crop has to be materialised first)
-    const crop = await sharp(blurred.data)
-      .extract({
-        left: Math.round(bw * (0.5 - visible / 2)),
-        top: Math.round(bh * 0.72),
-        width: Math.max(1, Math.round(bw * visible)),
-        height: Math.max(1, Math.round(bh * 0.18)),
-      })
-      .png()
-      .toBuffer()
-    const band = await sharp(crop).stats()
-    const [r, g, b] = band.channels.map((c) => c.mean / 255)
-    const tone = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.58 ? 'light' : 'dark'
     list.push({
       src: `/projects/${slug}/${name}.webp`,
       blur: `/projects/${slug}/${name}-blur.webp`,
@@ -112,7 +97,6 @@ async function frames(slug, cfg) {
       h: info.height,
       device: f.device,
       alt: f.alt,
-      tone,
       ...(f.focus ? { focus: f.focus } : {}),
     })
   }

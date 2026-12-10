@@ -1,5 +1,6 @@
 import { useEffect, type MouseEvent } from 'react'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
+import * as motion from 'motion/react-m'
 import { Link, useNavigate } from 'react-router'
 import { PROJECTS } from '../data/projects'
 import { SITE } from '../data/site'
@@ -7,11 +8,9 @@ import type { Project, Social } from '../data/types'
 import { canFly, openNext, openProject, warmPicture } from '../state/open'
 import { markLayoutDirty, useUI } from '../state/store'
 import { IconChat, IconClose, IconGitHub, IconLinkedIn, IconMail, IconUser, IconWindow, IconX } from './Icons'
+import { EASE_IN, EASE_OUT } from './reveal'
 import { Roll } from './Roll'
 import { useUpright } from './useUpright'
-
-const EASE_OUT = [0.16, 1, 0.3, 1] as const
-const EASE_IN = [0.7, 0, 0.84, 0] as const
 
 /**
  * A row of icons (they come in one after another, see layout.css), for the home page (and its panels) or for a

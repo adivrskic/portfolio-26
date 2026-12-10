@@ -3,7 +3,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { config } from '../config'
 import { PROJECTS } from '../data/projects'
-import { bus, useUI, type Morph, type Rect } from '../state/store'
+import { reducedMotion } from '../state/reducedMotion'
+import { bus, rectOf, useUI, type Morph, type Rect } from '../state/store'
 import { isDark } from '../state/theme'
 import { blockSize, clamp01, columnRide, FIELD_START, fieldGrid, fieldSpread, hash, mix, shedBand, shedRate, smooth } from '../data/field'
 import { fullPicture, smallPictures, smallPicturesNow, THUMB } from './pictures'
@@ -423,11 +424,6 @@ const fragmentShader = /* glsl */ `
 const inOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
 const mixRect = (a: Rect, b: Rect, t: number): Rect => ({ x: mix(a.x, b.x, t), y: mix(a.y, b.y, t), w: mix(a.w, b.w, t), h: mix(a.h, b.h, t) })
 
-const rectOf = (el: Element): Rect => {
-  const r = el.getBoundingClientRect()
-  return { x: r.left, y: r.top, w: r.width, h: r.height }
-}
-
 /** where a project's picture sits on its page: its frame once that has mounted, until then the frame's CSS twin */
 function heroSpot(slug: string): Rect | null {
   const el = document.querySelector(`[data-hero="${slug}"]`) ?? document.querySelector('.hero-probe')
@@ -458,7 +454,7 @@ export function PixelField() {
   const gl = useThree((s) => s.gl)
   const width = useThree((s) => s.size.width)
   const height = useThree((s) => s.size.height)
-  const reduced = useMemo(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches, [])
+  const reduced = useMemo(reducedMotion, [])
   const cfg = config.pixels
 
   // (usually in already, so the field is there from the scene's first frame)
@@ -720,7 +716,7 @@ export function PixelField() {
 
     if (!onProject && !flight) s.hold = 0
 
-    // the picture at full size too, for the pixels to resolve into and split into: the one in focus fetched as it
+    // the picture at full size too, for the pixels to resolve into: the one in focus fetched as it
     // comes into focus, ahead of the field coming out with it, and the one shown kept
     if (ui.ready && ui.active !== s.shown) fullPicture(PROJECTS[ui.active], gl)
     const big = ui.ready ? fullPicture(PROJECTS[s.shown], gl) : null
@@ -960,7 +956,7 @@ export function PixelField() {
     uu.uSortOn.value = so.live ? fade : 0
     uu.uHover.value.set(hv.x, hv.y, Math.max(1, cfg.lens * mix(1, clamp01(cfg.lensEdgeSize), outward)), strength * fade)
     uu.uHoverK.value.set(Math.max(0, cfg.magnify), clamp01(cfg.lensFill))
-    // (its size without the dive back into the page on a move: the field keeps its place. A card has no cube)
+    // (a card has no cube)
     if (card) uu.uCube.value.set(-1e5, -1e5, 1)
     else uu.uCube.value.set(cube.x, cube.y, cube.base)
     uu.uClear.value.set(cfg.clear, Math.max(0.01, cfg.clearSoft), mix(cfg.clearSize, 1, smooth(0, 0.25, open)))
