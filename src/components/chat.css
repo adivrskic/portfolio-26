@@ -5,12 +5,34 @@
 .chat-log {
   display: grid;
   gap: 22px;
+  /* the last question sits this far below where the column's text starts, and its turn holds the rest of
+     the screen down to the clear foot of the column (above the dock and the fade), less the line to type
+     into: an answer is written into space that is already there, and nothing moves to make room for it */
+  --chat-pin: 0px;
+  --chat-line: calc(clamp(20px, 1.68vw, 25px) * 1.24);
+  --chat-room: calc(100dvh - 27vh - var(--chat-pin) - var(--dock) - 84px - var(--chat-line) - 19px - 30px);
 }
 
-.chat-msg {
+/* a question and its answer */
+.chat-turn {
+  display: grid;
+  gap: 22px;
+  align-content: start;
+}
+
+.chat-turn--asked:last-child {
+  min-height: var(--chat-room);
+}
+
+/* (two classes: .info-text loads later) */
+.chat-log .chat-msg {
+  position: relative;
   /* the model's own line breaks */
   white-space: pre-line;
   overflow-wrap: anywhere;
+  /* the plain greedy wrap: a word added at the end never moves one already set (pretty re-balances lines
+     as they grow) */
+  text-wrap: wrap;
 }
 
 /* the visitor's on the right, in ink; Qb's on the left
@@ -35,38 +57,77 @@
   text-decoration-color: var(--ink);
 }
 
-/* a message of the visitor's that arrives while the column is open rises in on its own */
-.chat-log [data-new] {
-  animation: chat-in 0.7s var(--ease-out) both;
-}
-
-/* Qb's reply, written out a word at a time (see Typed): each word fades in and sharpens, slowly enough
-   that the line seems to develop rather than appear. It holds a line's height from the start, so the dots
-   give way to it without a jump */
+/* Qb's reply holds a line's height from the start, so the dots give way to it without a jump */
 .chat-msg--assistant {
   min-height: 1.24em;
 }
 
-.chat-word {
-  animation: chat-word 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+/* Written out a letter at a time (see Letters): each letter is in the line, unseen, before its turn, and
+   only ever changes its opacity; over it, a ghost of it resolves from coarse pixels to fine (the filters in
+   PixelFilters), and gives way to the letter itself */
+.chat-ch {
+  /* (jump-start: it is on the moment its delay is up, however the clock rounds) */
+  animation: chat-on 1ms steps(1, jump-start) both;
 }
 
-@keyframes chat-word {
+@keyframes chat-on {
   from {
     opacity: 0;
-    filter: blur(5px);
   }
-  45% {
-    filter: blur(1px);
+  to {
+    opacity: 1;
   }
 }
 
-@keyframes chat-in {
-  from {
+.chat-ghosts {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.chat-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: pre;
+  color: var(--ink-2);
+  animation: chat-px var(--px-ms, 420ms) steps(1, end) both;
+}
+
+.chat-ghost--ink {
+  color: var(--ink);
+}
+
+@keyframes chat-px {
+  0% {
     opacity: 0;
-    translate: 0 12px;
-    filter: blur(4px);
+    filter: url(#qb-px-7);
   }
+  4% {
+    opacity: 0.55;
+    filter: url(#qb-px-7);
+  }
+  36% {
+    opacity: 0.85;
+    filter: url(#qb-px-5);
+  }
+  68% {
+    opacity: 1;
+    filter: url(#qb-px-3);
+  }
+  /* (the letter itself is on just before this: see Letters) */
+  98%,
+  100% {
+    opacity: 0;
+    filter: none;
+  }
+}
+
+.chat-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 /* Qb is thinking: three dots in the text's grey, a line's height */
@@ -75,6 +136,14 @@
   align-items: center;
   gap: 7px;
   height: calc(clamp(20px, 1.68vw, 25px) * 1.24);
+  /* (they come once the question has been written: see Chat) */
+  animation: chat-fade 0.5s ease both;
+}
+
+@keyframes chat-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 .chat-dots i {
@@ -112,8 +181,6 @@
   margin-top: 4px;
   border-bottom: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   transition: border-color 0.3s;
-  /* it is kept in view this far above the column's lower edge as the conversation grows */
-  scroll-margin-bottom: 26vh;
 }
 
 .chat-form:focus-within {
@@ -181,15 +248,25 @@
   opacity: 1;
 }
 
+/* on a phone the column starts under the cube, and its top edge fades once it has moved (see info.css): the
+   last question sits below that fade */
 @media (max-width: 859px) {
-  .chat-form {
-    scroll-margin-bottom: 24px;
+  .chat-log {
+    --chat-pin: 110px;
+    --chat-room: calc(
+      100dvh - var(--header-h) - 6px - var(--chat-pin) - var(--dock) - var(--safe-bottom) - 48px - var(--chat-line) -
+        19px - 24px
+    );
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chat-log [data-new],
-  .chat-word {
+  .chat-dots,
+  .chat-ch {
     animation: none;
+  }
+
+  .chat-ghosts {
+    display: none;
   }
 }

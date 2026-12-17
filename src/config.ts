@@ -313,10 +313,15 @@ export const config = {
     revealStagger: 0.07,
   },
 
-  /** Qb's replies, written out a word at a time: ms a word, and the breath after a sentence */
+  /** Qb's replies, written out a letter at a time, each resolving out of pixels: ms a letter, the breath after
+   *  a sentence, the visitor's own question (quicker: all of it is there at once), and how long a letter takes
+   *  to resolve. Sending a question glides it up to the top of the column first, over this long (ms) */
   chat: {
-    wordMs: 72,
-    sentenceMs: 140,
+    letterMs: 17,
+    sentenceMs: 170,
+    askLetterMs: 9,
+    pixelMs: 420,
+    glideMs: 620,
   },
 
   /** the intro (on reload): the loader's pixel cube turns until the first screen is in (or the longest the page
