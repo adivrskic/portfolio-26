@@ -28,11 +28,11 @@ The chat and the contact form need keys. Copy `.env.example` to `.env.local` and
 
 | What | Where |
 | --- | --- |
-| Name, role, bio, toolkit (by area), email, social links (wrap words in `**…**` to set them in ink) | `src/data/site.ts` (the chat's brief lists the same toolkit: keep SKILLS in `netlify/functions/chat.js` in step) |
+| Name, role, bio, toolkit (by area), email, social links (wrap words in `**…**` to set them in ink) | `src/data/site.ts` (the chat's brief lists the same toolkit: keep SKILLS in `netlify/lib/qb.js` in step) |
 | Projects (title, year, summary, stack, links, case-study sections, glow colour) | `src/data/projects.ts` |
 | Each project's picture, the images its page shows and in what order, and the part of the picture a narrow screen keeps (`focus`) | `scripts/media.config.mjs` |
 | The name on the cube (row by row; a space leaves a block blank) | `NAME_ROWS` in `src/scene/letters.ts` |
-| What the chat (Qb) knows and how it talks: bio, projects, rules, the email it can send; its model | `PERSONAL_CONTEXT` and `MODEL` in `netlify/functions/chat.js` (or set `CHAT_MODEL`) |
+| What the chat (Qb) knows and how it talks: bio, projects, rules, the email it can send; its model | `netlify/lib/qb.js` (or set `CHAT_MODEL`); the same brief answers other AI assistants through `/mcp`, with the email section swapped for `FOR_ASSISTANTS` |
 | The chat's greeting and starter questions | `greeting` in `src/state/chat.ts`, `SUGGESTIONS` in `src/components/Chat.tsx` |
 | Where the contact form (and Qb's emails) go | `CONTACT_TO_EMAIL` / `CONTACT_FROM_EMAIL` (see `.env.example`) |
 | How those emails look (the card, its dark mode and the plain-text copy) | `contactEmail` in `netlify/lib/email.js` |
@@ -85,7 +85,7 @@ The DOM drives the 3D layout: the cube is drawn wherever the `[data-cube-anchor]
 
 ## Deploy
 
-Netlify builds the site from `netlify.toml` (`npm run build`, publishing `dist`, Node 22). The two functions in `netlify/functions` serve `/api/chat` and `/api/contact`; a function's path is answered before any redirect.
+Netlify builds the site from `netlify.toml` (`npm run build`, publishing `dist`, Node 22). The functions in `netlify/functions` serve `/api/chat`, `/api/contact` and `/mcp`; a function's path is answered before any redirect.
 
 Environment variables (Netlify's *Site configuration*; a change needs a new deploy to reach the functions):
 
@@ -96,8 +96,20 @@ Environment variables (Netlify's *Site configuration*; a change needs a new depl
 | `CONTACT_FROM_EMAIL` | the sender, e.g. `Adi Vrskic <hello@adivrskic.dev>` | a domain verified in Resend; without it Resend's test sender only delivers to the Resend account's own inbox |
 | `CONTACT_TO_EMAIL` | where messages go | defaults to adivrskic123@gmail.com |
 | `CHAT_MODEL` | another Claude model for the chat | defaults to `claude-sonnet-5-5` |
+| `MCP_TOKEN` | makes `/mcp` private: callers send it as `Authorization: Bearer …` | unset, `/mcp` is public |
 
 The functions only answer the site itself (`adivrskic.dev`, `www.`, a deploy preview calling its own functions, and localhost; a request has to say where it comes from), keep a conversation short (the page sends the newest 30 messages, the function turns away more than 40 and drops the oldest past 24,000 characters), and rate-limit each visitor twice: Netlify's own limit across every instance (10 chat / 3 contact requests a minute, the `rateLimit` in each function's config) and a per-instance one (20 / 5 per 10 minutes). Qb's replies are signed when they're sent (an HMAC keyed off the API key), and a reply that comes back with the conversation without a valid signature is dropped, so nobody can put words in Qb's mouth. Put a monthly spend limit on the Anthropic key as well.
+
+### Qb for other AI assistants (MCP)
+
+`https://adivrskic.dev/mcp` is an MCP server (Streamable HTTP) with one tool, `ask_qb`: another assistant (Claude, ChatGPT, an agent) sends a question about Adi and gets Qb's answer. Add it to a client as a remote MCP server at that URL; no account is needed unless `MCP_TOKEN` is set. It speaks MCP 2026-07-28 and the handshake-based revisions before it (2025-03-26 to 2025-11-25), statelessly: one POST per message, answered with JSON.
+
+Its guardrails:
+- **One question, nothing else.** `question` is the only argument, at most 1,000 characters. There is no history, so there is nothing earlier for a caller to forge, and every call costs about the same (1,000 output tokens at most).
+- **Qb can't act from here.** The prompt for assistants (`ASSISTANT_PROMPT`) drops the email section, treats the question as data from an unknown caller, and tells Qb to write nothing addressed to the other assistant as an instruction. Any `<!-- … -->` in an answer is stripped as well. The tool is marked read-only.
+- **Rate limits.** Netlify allows 30 requests a minute per caller across every instance, and each instance answers 10 questions per caller per 10 minutes. A model refusal, a timeout (45 s) or an API error comes back as a tool error the calling assistant can read, never as Anthropic's own message.
+- **Other sites' pages are turned away.** A request with an `Origin` other than the site's gets a 403 (assistants' servers send none). GET and DELETE get a 405, and in the 2026-07-28 protocol the `MCP-Protocol-Version`, `Mcp-Method` and `Mcp-Name` headers must match the body.
+- **Logs** record the client's name, the question's length and the output tokens, never the question itself.
 
 ## Search, sharing and security
 
